@@ -2,36 +2,373 @@
 <title>LED Wall Calculator</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
-  :root{
-    --bg:#0f0f1a;
-    --panel:#1a1a2e;
-    --panel-border:#2a2a4a;
-    --field:#0f0f2a;
-    --text:#e8e8ff;
-    --muted:#8888aa;
-    --dim:#5555aa;
-    --accent:#7c8cf8;
-    --accent-dim:#3a3a6a;
-    --good:#6fcf6f;
-    --bad:#cf6f6f;
-    --warn:#f0b429;
-  }
-  *{box-sizing:border-box;}
-  html,body{margin:0;padding:0;}
-  body{
-    background:var(--bg);
-    font-family:'Inter',system-ui,-apple-system,sans-serif;
-  }
-  #root{min-height:100vh;}
-  input:focus,select:focus,button:focus{outline:2px solid var(--accent);outline-offset:1px;}
-  ::-webkit-scrollbar{height:8px;width:8px;}
-  ::-webkit-scrollbar-thumb{background:var(--panel-border);border-radius:4px;}
-  @media (prefers-reduced-motion: reduce){*{transition:none!important;}}
-  @media (max-width: 760px){
-    .app-shell{flex-direction:column!important;}
-    .app-sidebar{width:100%!important;position:static!important;flex-direction:row!important;overflow-x:auto;gap:8px!important;padding-bottom:6px;}
-    .app-sidebar button{flex-shrink:0;white-space:nowrap;}
-  }
+/* ===== patchbay-ui kit (led-calc-ui-kit) ===== */
+/* =====================================================================
+   patchbay-ui.css
+   Dark-grey / yellow / white UI system modelled on Patchbay.
+   Layout: full-width app, fixed 188px sidebar on the far left, content
+   fills the rest of the screen (no max-width container).
+
+   FONTS: this file never sets a font-family of its own. Everything
+   inherits from your app. If you want a second (monospace) face for
+   labels/values like Patchbay does, set these once in your own CSS:
+
+       :root { --pb-font-mono: "Your Mono Font", ui-monospace, monospace; }
+       :root { --pb-font-ui:   "Your UI Font", system-ui, sans-serif; }
+
+   Leave them unset and everything simply uses your current font.
+
+   All classes are prefixed  pb-  so they will not collide with existing CSS.
+   ===================================================================== */
+
+/* ---------- 1. Color tokens ----------------------------------------
+   Stored as RGB triplets so alpha works:  rgb(var(--c-brand-rgb) / .08)  */
+:root {
+  --c-bg-rgb:     14 17 22;     /* #0E1116  page                     */
+  --c-panel-rgb:  22 27 34;     /* #161B22  sidebar, cards, tiles    */
+  --c-panel2-rgb: 27 34 43;     /* #1B222B  inputs, hover, selected  */
+  --c-line-rgb:   42 49 59;     /* #2A313B  1px borders              */
+
+  --c-text-rgb:   230 237 243;  /* #E6EDF3  values, headings         */
+  --c-dim-rgb:    139 148 158;  /* #8B949E  labels, secondary        */
+  --c-faint-rgb:  90 100 112;   /* #5A6470  hints, empty states      */
+
+  --c-brand-rgb:  255 197 47;   /* #FFC52F  yellow: selection/primary*/
+
+  --c-green-rgb:  48 209 88;    /* #30D158  ok                       */
+  --c-amber-rgb:  242 169 59;   /* #F2A93B  warning                  */
+  --c-red-rgb:    255 69 58;    /* #FF453A  error / over limit       */
+  --c-accent-rgb: 76 154 255;   /* #4C9AFF  info / links             */
+
+  --c-bg:     rgb(var(--c-bg-rgb));
+  --c-panel:  rgb(var(--c-panel-rgb));
+  --c-panel2: rgb(var(--c-panel2-rgb));
+  --c-line:   rgb(var(--c-line-rgb));
+  --c-text:   rgb(var(--c-text-rgb));
+  --c-dim:    rgb(var(--c-dim-rgb));
+  --c-faint:  rgb(var(--c-faint-rgb));
+  --c-brand:  rgb(var(--c-brand-rgb));
+  --c-green:  rgb(var(--c-green-rgb));
+  --c-amber:  rgb(var(--c-amber-rgb));
+  --c-red:    rgb(var(--c-red-rgb));
+  --c-accent: rgb(var(--c-accent-rgb));
+
+  --pb-sidebar-w: 188px;
+  --pb-radius: 7px;
+}
+
+/* Optional light theme: set  <html data-theme="light">  */
+:root[data-theme="light"] {
+  --c-bg-rgb:     255 255 255;
+  --c-panel-rgb:  238 241 244;
+  --c-panel2-rgb: 246 248 250;
+  --c-line-rgb:   208 215 222;
+  --c-text-rgb:   31 35 40;
+  --c-dim-rgb:    87 96 106;
+  --c-faint-rgb:  140 149 159;
+  --c-green-rgb:  26 127 55;
+  --c-amber-rgb:  154 103 0;
+  --c-red-rgb:    207 34 46;
+  --c-accent-rgb: 9 105 218;
+  --c-brand-rgb:  191 135 0;    /* darker yellow so it stays readable on white */
+}
+
+/* ---------- 2. App shell: sidebar left, content fills the rest ------ */
+.pb-app {
+  display: grid;
+  grid-template-columns: var(--pb-sidebar-w) minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--pb-font-ui, inherit);
+}
+
+.pb-sidebar {
+  background: var(--c-panel);
+  border-right: 1px solid var(--c-line);
+  padding: 16px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+/* Content area: scrolls on its own, always the full remaining width */
+.pb-main {
+  padding: 18px 22px;
+  overflow: auto;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+/* ---------- 3. Sidebar pieces --------------------------------------- */
+.pb-sidebar-head { padding: 0 6px 14px; }
+
+.pb-brand {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 9px;
+  font-size: 13px; font-weight: 600;
+}
+.pb-brand img, .pb-brand svg { display: block; border-radius: 5px; }
+
+/* "current project" card */
+.pb-switcher {
+  width: 100%; text-align: left; box-sizing: border-box;
+  background: var(--c-panel2);
+  border: 1px solid var(--c-line);
+  border-radius: var(--pb-radius);
+  padding: 7px 9px;
+  color: var(--c-text);
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  font: inherit; cursor: pointer;
+}
+.pb-switcher-title { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-switcher-sub   { font-size: 10px; color: var(--c-faint); font-family: var(--pb-font-mono, inherit); }
+
+/* yellow status / mode badge (Patchbay's "PLANNING") */
+.pb-badge {
+  margin-top: 7px; width: 100%; box-sizing: border-box; text-align: center;
+  background: rgb(var(--c-brand-rgb) / 0.078);
+  border: 1px solid rgb(var(--c-brand-rgb) / 0.4);
+  color: var(--c-brand);
+  border-radius: var(--pb-radius);
+  padding: 6px 8px;
+  font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+  font-family: var(--pb-font-mono, inherit);
+}
+
+/* nav sections */
+.pb-nav-section { margin-bottom: 2px; }
+
+.pb-nav-head {
+  display: flex; align-items: center; gap: 5px; width: 100%; text-align: left;
+  background: transparent; border: 0; cursor: pointer;
+  font-size: 11.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+  color: var(--c-dim);
+  padding: 9px 8px 4px;
+  font-family: var(--pb-font-mono, inherit);
+}
+.pb-nav-head:hover { color: var(--c-text); }
+.pb-nav-head.is-active { color: var(--c-brand); }
+.pb-chev { display: inline-block; transition: transform .12s; font-size: 10px; line-height: 1; }
+.pb-nav-section.is-open .pb-chev { transform: rotate(90deg); }
+
+.pb-nav-item {
+  display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+  border: 0; border-left: 2px solid transparent;
+  background: transparent; color: var(--c-dim);
+  padding: 8px; border-radius: var(--pb-radius);
+  font-size: 12.5px; cursor: pointer; font-family: inherit;
+}
+.pb-nav-item:hover { background: rgb(var(--c-panel2-rgb) / 0.6); color: var(--c-text); }
+.pb-nav-item.is-active {
+  background: var(--c-panel2);
+  color: var(--c-text);
+  border-left-color: var(--c-brand);
+}
+.pb-nav-item .pb-icon { display: inline-flex; color: var(--c-faint); }
+.pb-nav-item.is-active .pb-icon { color: var(--c-brand); }
+
+.pb-sidebar-spacer { flex: 1 1 auto; min-height: 12px; }
+
+/* footer: status + quiet outlined action buttons */
+.pb-status { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--c-green); padding: 0 4px 6px; font-family: var(--pb-font-mono, inherit); }
+.pb-status.is-warn  { color: var(--c-amber); }
+.pb-status.is-error { color: var(--c-red); }
+
+.pb-side-btn {
+  display: flex; align-items: center; gap: 7px; width: 100%; box-sizing: border-box;
+  background: transparent; color: var(--c-dim);
+  border: 1px solid var(--c-line); border-radius: 6px;
+  padding: 6px 8px; font-size: 11px; cursor: pointer; font-family: inherit;
+}
+.pb-side-btn:hover { background: var(--c-panel2); color: var(--c-text); }
+.pb-sidebar-foot { display: flex; flex-direction: column; gap: 6px; }
+
+/* ---------- 4. Page header ----------------------------------------- */
+.pb-topbar { display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 11px; color: var(--c-faint); margin: -4px 0 6px; font-family: var(--pb-font-mono, inherit); }
+
+.pb-page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.pb-page-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--c-text); }
+.pb-page-desc  { margin: 4px 0 0; max-width: 72ch; font-size: 12.5px; line-height: 1.4; color: var(--c-dim); font-family: var(--pb-font-mono, inherit); }
+.pb-page-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* small uppercase label used above values and table heads */
+.pb-label {
+  font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--c-dim); font-family: var(--pb-font-mono, inherit);
+}
+
+/* ---------- 5. Stat tiles (results) --------------------------------- */
+.pb-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 9px;
+  margin-bottom: 18px;
+}
+.pb-tile {
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  border-radius: var(--pb-radius);
+  padding: 10px 12px;
+  min-width: 0;
+  font-family: var(--pb-font-mono, inherit);
+}
+.pb-tile-label { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--c-dim); margin-bottom: 3px; }
+.pb-tile-value { font-size: 20px; font-weight: 600; color: var(--c-text); line-height: 1.15; overflow-wrap: anywhere; }
+.pb-tile-sub   { font-size: 11px; color: var(--c-dim); margin-top: 2px; }
+.pb-tile.tone-ok    .pb-tile-value { color: var(--c-green); }
+.pb-tile.tone-warn  .pb-tile-value { color: var(--c-amber); }
+.pb-tile.tone-error .pb-tile-value { color: var(--c-red); }
+.pb-tile.tone-brand { border-color: rgb(var(--c-brand-rgb) / .4); }
+.pb-tile.tone-brand .pb-tile-value { color: var(--c-brand); }
+
+/* ---------- 6. Panels (group inputs / tables) ----------------------- */
+.pb-panel { background: var(--c-panel); border: 1px solid var(--c-line); border-radius: var(--pb-radius); margin-bottom: 14px; }
+.pb-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; min-height: 40px; border-bottom: 1px solid var(--c-line); }
+.pb-panel-head .pb-btn { padding: 3px 8px; font-size: 11px; }
+.pb-panel-title { font-size: 12.5px; font-weight: 600; margin: 0; }
+.pb-panel-body { padding: 12px; }
+.pb-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.pb-split { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 1100px) { .pb-split { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- 7. Controls -------------------------------------------- */
+.pb-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: transparent; color: var(--c-dim);
+  border: 1px solid var(--c-line); border-radius: 6px;
+  padding: 6px 10px; font-size: 12px; cursor: pointer; font-family: inherit;
+}
+.pb-btn:hover { background: var(--c-panel2); color: var(--c-text); }
+.pb-btn:disabled { opacity: .45; cursor: not-allowed; }
+.pb-btn-primary {
+  background: rgb(var(--c-brand-rgb) / 0.078);
+  border-color: rgb(var(--c-brand-rgb) / 0.4);
+  color: var(--c-brand); font-weight: 600;
+}
+.pb-btn-primary:hover { background: rgb(var(--c-brand-rgb) / 0.16); color: var(--c-brand); }
+.pb-btn-danger { color: var(--c-red); border-color: rgb(var(--c-red-rgb) / .4); }
+.pb-btn-danger:hover { background: rgb(var(--c-red-rgb) / .1); color: var(--c-red); }
+
+/* segmented control — Flown | Ground Supported, Full | Half, etc. */
+.pb-seg { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.pb-seg-btn {
+  background: transparent; color: var(--c-dim);
+  border: 1px solid var(--c-line); border-radius: var(--pb-radius);
+  padding: 6px 12px; font-size: 12px; cursor: pointer; font-family: inherit;
+}
+.pb-seg-btn:hover { color: var(--c-text); background: var(--c-panel2); }
+.pb-seg-btn.is-active {
+  background: rgb(var(--c-brand-rgb) / 0.078);
+  border-color: rgb(var(--c-brand-rgb) / 0.4);
+  color: var(--c-brand); font-weight: 600;
+}
+
+/* form field: label above input */
+.pb-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pb-field > label, .pb-field > .pb-label { display: block; }
+.pb-hint { font-size: 11px; color: var(--c-faint); }
+
+.pb-input, .pb-select {
+  background: var(--c-panel2); color: var(--c-text);
+  border: 1px solid var(--c-line); border-radius: 6px;
+  padding: 6px 8px; font-size: 12.5px; width: 100%; box-sizing: border-box;
+  font-family: inherit; outline: none;
+}
+.pb-input::placeholder { color: var(--c-faint); }
+.pb-input:focus, .pb-select:focus { border-color: rgb(var(--c-brand-rgb) / .6); box-shadow: 0 0 0 2px rgb(var(--c-brand-rgb) / .12); }
+
+/* borderless "cell" input for editable tables (border appears on hover/focus) */
+.pb-cell {
+  background: transparent; color: var(--c-text);
+  border: 1px solid transparent; border-radius: 6px;
+  padding: 5px 7px; width: 100%; box-sizing: border-box;
+  font-size: 12.5px; font-family: var(--pb-font-mono, inherit); outline: none;
+}
+.pb-cell:hover { border-color: var(--c-line); }
+.pb-cell:focus { border-color: rgb(var(--c-brand-rgb) / .6); background: var(--c-panel2); }
+
+/* ---------- 8. Table ------------------------------------------------ */
+.pb-table-wrap { overflow-x: auto; }
+.pb-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.pb-table th {
+  text-align: left; font-weight: 600; white-space: nowrap;
+  font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--c-dim); font-family: var(--pb-font-mono, inherit);
+  padding: 8px 10px; border-bottom: 1px solid var(--c-line);
+}
+.pb-table td { padding: 5px 10px; border-bottom: 1px solid rgb(var(--c-line-rgb) / .6); white-space: nowrap; }
+.pb-table tbody tr:hover { background: rgb(var(--c-panel2-rgb) / .6); }
+.pb-table tr.is-selected { background: var(--c-panel2); box-shadow: inset 2px 0 0 var(--c-brand); }
+.pb-table .num { text-align: right; font-family: var(--pb-font-mono, inherit); font-variant-numeric: tabular-nums; }
+
+/* ---------- 9. Callouts / empty state ------------------------------ */
+.pb-callout {
+  border: 1px solid var(--c-line); background: var(--c-panel);
+  border-radius: var(--pb-radius); padding: 8px 12px; font-size: 12.5px; color: var(--c-dim);
+  margin-bottom: 14px;
+}
+.pb-callout strong { color: var(--c-text); }
+.pb-callout.tone-warn  { color: var(--c-amber); border-color: rgb(var(--c-amber-rgb) / .4); background: rgb(var(--c-amber-rgb) / .08); }
+.pb-callout.tone-error { color: var(--c-red);   border-color: rgb(var(--c-red-rgb) / .4);   background: rgb(var(--c-red-rgb) / .08); }
+.pb-callout.tone-ok    { color: var(--c-green); border-color: rgb(var(--c-green-rgb) / .4); background: rgb(var(--c-green-rgb) / .08); }
+.pb-callout.tone-info  { color: var(--c-accent);border-color: rgb(var(--c-accent-rgb) / .4);background: rgb(var(--c-accent-rgb) / .08); }
+
+.pb-empty { text-align: center; color: var(--c-faint); padding: 36px 0; font-size: 12.5px; font-family: var(--pb-font-mono, inherit); }
+
+.pb-section-title {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 8px;
+  font-size: 12.5px; font-weight: 600; color: var(--c-text);
+}
+.pb-section-title .pb-count { font-size: 10.5px; color: var(--c-faint); font-weight: 400; }
+
+/* ---------- 10. Small screens & print ------------------------------ */
+@media (max-width: 720px) {
+  .pb-app { grid-template-columns: minmax(0, 1fr); height: auto; overflow: visible; }
+  .pb-sidebar { height: auto; border-right: 0; border-bottom: 1px solid var(--c-line); }
+  .pb-main { height: auto; padding: 14px; }
+}
+
+@media print {
+  .pb-app { display: block; height: auto; overflow: visible; background: #fff; color: #000; }
+  .pb-sidebar, .pb-topbar, .pb-no-print { display: none !important; }
+  .pb-main { height: auto; overflow: visible; padding: 0; }
+}
+
+
+/* ===== LED calculator glue (page/base styles + aliases for legacy inline styles) ===== */
+:root{
+  /* short aliases used by remaining inline styles in the app */
+  --bg:var(--c-bg); --panel:var(--c-panel); --panel2:var(--c-panel2); --line:var(--c-line);
+  --text:var(--c-text); --dim:var(--c-dim); --faint:var(--c-faint); --brand:var(--c-brand);
+  --sel-bg:rgb(var(--c-brand-rgb) / 0.078); --sel-bd:rgb(var(--c-brand-rgb) / 0.4);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;height:100%;}
+body{background:var(--c-bg);color:var(--c-text);font-family:'Inter',system-ui,-apple-system,sans-serif;}
+#root{height:100%;}
+button:focus-visible,.pb-table tr:focus-visible{outline:2px solid rgb(var(--c-brand-rgb) / 0.6);outline-offset:1px;}
+::-webkit-scrollbar{height:8px;width:8px;}
+::-webkit-scrollbar-thumb{background:var(--c-line);border-radius:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+.pb-sidebar-foot .pb-side-btn{justify-content:flex-start;}
+.pb-brand{font-size:13px;}
+.pb-table tbody tr{cursor:default;}
+
+/* Selectable option cards (flown header configurations) */
+.opt{background:var(--panel2);border:1px solid var(--line);border-radius:var(--pb-radius);cursor:pointer;user-select:none;}
+.opt:hover{border-color:rgb(var(--c-dim-rgb) / 0.5);}
+.opt.is-active{background:var(--sel-bg);border-color:var(--sel-bd);}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;}}
+
 </style>
 
 <div id="root"></div>
@@ -45,6 +382,432 @@ const {
   useEffect,
   useRef
 } = React;
+
+// ── patchbay-ui kit (led-calc-ui-kit), inlined so the artifact stays a single file ──────────
+// Unchanged from the kit except: Sidebar action buttons pass through `title`, and the
+// project card only shows its ▾ arrow when `project.arrow !== false`.
+
+function Sidebar(props) {
+  const brand = props.brand,
+    project = props.project,
+    badge = props.badge,
+    sections = props.sections || [];
+  const activeId = props.activeId,
+    onNavigate = props.onNavigate,
+    status = props.status,
+    actions = props.actions || [],
+    footer = props.footer;
+  const [open, setOpen] = useState(function () {
+    const o = {};
+    sections.forEach(function (s) {
+      o[s.id] = !!(s.items && s.items.some(function (i) {
+        return i.id === activeId;
+      })) || s.defaultOpen === true;
+    });
+    return o;
+  });
+  function toggle(s) {
+    if (!(s.items && s.items.length)) return onNavigate && onNavigate(s.id);
+    setOpen(function (o) {
+      const n = Object.assign({}, o);
+      n[s.id] = !o[s.id];
+      return n;
+    });
+  }
+  return /*#__PURE__*/React.createElement("aside", {
+    className: "pb-sidebar"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "pb-sidebar-head"
+  }, brand && /*#__PURE__*/React.createElement("div", {
+    className: "pb-brand"
+  }, brand.logo, /*#__PURE__*/React.createElement("div", null, brand.name)), project && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "pb-switcher",
+    onClick: project.onClick
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      overflow: "hidden",
+      minWidth: 0
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "pb-switcher-title"
+  }, project.title), project.subtitle && /*#__PURE__*/React.createElement("div", {
+    className: "pb-switcher-sub"
+  }, project.subtitle)), project.onClick && project.arrow !== false && /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": true
+  }, "▾")), badge && /*#__PURE__*/React.createElement("div", {
+    className: "pb-badge"
+  }, badge)), /*#__PURE__*/React.createElement("nav", null, sections.map(function (s) {
+    const hasItems = !!(s.items && s.items.length);
+    const isOpen = hasItems && open[s.id];
+    const headActive = hasItems ? s.items.some(function (i) {
+      return i.id === activeId;
+    }) : s.id === activeId;
+    return /*#__PURE__*/React.createElement("div", {
+      key: s.id,
+      className: "pb-nav-section" + (isOpen ? " is-open" : "")
+    }, /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "pb-nav-head" + (headActive ? " is-active" : ""),
+      onClick: function () {
+        toggle(s);
+      },
+      "aria-expanded": hasItems ? !!isOpen : undefined
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "pb-chev",
+      "aria-hidden": true
+    }, "›"), s.label), isOpen && s.items.map(function (i) {
+      return /*#__PURE__*/React.createElement("button", {
+        key: i.id,
+        type: "button",
+        className: "pb-nav-item" + (i.id === activeId ? " is-active" : ""),
+        onClick: function () {
+          onNavigate && onNavigate(i.id);
+        },
+        "aria-current": i.id === activeId ? "page" : undefined
+      }, i.icon && /*#__PURE__*/React.createElement("span", {
+        className: "pb-icon"
+      }, i.icon), i.label);
+    }));
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "pb-sidebar-spacer"
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "pb-sidebar-foot"
+  }, status && /*#__PURE__*/React.createElement("div", {
+    className: "pb-status" + (status.tone ? " is-" + status.tone : "")
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": true
+  }, "●"), " ", status.text), actions.map(function (a) {
+    return /*#__PURE__*/React.createElement("button", {
+      key: a.id,
+      type: "button",
+      className: "pb-side-btn",
+      title: a.title,
+      onClick: a.onClick
+    }, a.icon, a.label);
+  }), footer));
+}
+function AppShell(props) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "pb-app"
+  }, React.isValidElement(props.sidebar) ? props.sidebar : /*#__PURE__*/React.createElement(Sidebar, props.sidebar), /*#__PURE__*/React.createElement("main", {
+    className: "pb-main"
+  }, props.topRight && /*#__PURE__*/React.createElement("div", {
+    className: "pb-topbar"
+  }, props.topRight), props.children));
+}
+function PageHeader(props) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "pb-page-header"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h1", {
+    className: "pb-page-title"
+  }, props.title), props.description && /*#__PURE__*/React.createElement("p", {
+    className: "pb-page-desc"
+  }, props.description)), props.actions && /*#__PURE__*/React.createElement("div", {
+    className: "pb-page-actions"
+  }, props.actions));
+}
+function StatGrid(props) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "pb-tiles"
+  }, props.children);
+}
+function StatTile(props) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "pb-tile" + (props.tone ? " tone-" + props.tone : "")
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "pb-tile-label"
+  }, props.label), /*#__PURE__*/React.createElement("div", {
+    className: "pb-tile-value"
+  }, props.value), props.sub != null && /*#__PURE__*/React.createElement("div", {
+    className: "pb-tile-sub"
+  }, props.sub));
+}
+function Panel(props) {
+  const bodyPadding = props.bodyPadding === undefined ? true : props.bodyPadding;
+  return /*#__PURE__*/React.createElement("section", {
+    className: "pb-panel"
+  }, (props.title || props.actions) && /*#__PURE__*/React.createElement("div", {
+    className: "pb-panel-head"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "pb-panel-title"
+  }, props.title), props.actions && /*#__PURE__*/React.createElement("div", {
+    className: "pb-page-actions"
+  }, props.actions)), bodyPadding ? /*#__PURE__*/React.createElement("div", {
+    className: "pb-panel-body"
+  }, props.children) : props.children);
+}
+function Callout(props) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "pb-callout" + (props.tone ? " tone-" + props.tone : "")
+  }, props.children);
+}
+function EmptyState(props) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "pb-empty"
+  }, props.children);
+}
+function Button(props) {
+  const variant = props.variant || "default",
+    className = props.className || "";
+  const rest = Object.assign({}, props);
+  delete rest.variant;
+  delete rest.className;
+  delete rest.children;
+  const v = variant === "primary" ? " pb-btn-primary" : variant === "danger" ? " pb-btn-danger" : "";
+  return /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "pb-btn" + v + (className ? " " + className : ""),
+    ...rest
+  }, props.children);
+}
+function SegmentedControl(props) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "pb-seg",
+    role: "radiogroup",
+    "aria-label": props.ariaLabel
+  }, props.options.map(function (o) {
+    return /*#__PURE__*/React.createElement("button", {
+      key: o.value,
+      type: "button",
+      role: "radio",
+      "aria-checked": o.value === props.value,
+      className: "pb-seg-btn" + (o.value === props.value ? " is-active" : ""),
+      onClick: function () {
+        props.onChange && props.onChange(o.value);
+      }
+    }, o.label);
+  }));
+}
+function Field(props) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "pb-field"
+  }, props.label && /*#__PURE__*/React.createElement("label", {
+    className: "pb-label",
+    htmlFor: props.htmlFor
+  }, props.label), props.children, props.hint && /*#__PURE__*/React.createElement("div", {
+    className: "pb-hint"
+  }, props.hint));
+}
+function Input(props) {
+  const cell = !!props.cell,
+    className = props.className || "";
+  const rest = Object.assign({}, props);
+  delete rest.cell;
+  delete rest.className;
+  return /*#__PURE__*/React.createElement("input", {
+    className: (cell ? "pb-cell" : "pb-input") + (className ? " " + className : ""),
+    ...rest
+  });
+}
+function Select(props) {
+  const className = props.className || "";
+  const rest = Object.assign({}, props);
+  delete rest.className;
+  delete rest.children;
+  return /*#__PURE__*/React.createElement("select", {
+    className: "pb-select" + (className ? " " + className : ""),
+    ...rest
+  }, props.children);
+}
+
+// Tiny inline icons (no icon dependency)
+function Ico(props) {
+  return /*#__PURE__*/React.createElement("svg", {
+    width: "15",
+    height: "15",
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "1.8",
+    strokeLinecap: "round",
+    strokeLinejoin: "round"
+  }, /*#__PURE__*/React.createElement("path", {
+    d: props.d
+  }));
+}
+const ICONS = {
+  input: /*#__PURE__*/React.createElement(Ico, {
+    d: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"
+  }),
+  list: /*#__PURE__*/React.createElement(Ico, {
+    d: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"
+  }),
+  wall: /*#__PURE__*/React.createElement(Ico, {
+    d: "M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"
+  }),
+  grid: /*#__PURE__*/React.createElement(Ico, {
+    d: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"
+  }),
+  truck: /*#__PURE__*/React.createElement(Ico, {
+    d: "M1 6h13v10H1zM14 10h5l3 3v3h-8zM6 19a1.5 1.5 0 1 0 .01 0M18 19a1.5 1.5 0 1 0 .01 0"
+  }),
+  tiles: /*#__PURE__*/React.createElement(Ico, {
+    d: "M4 6h16M4 12h16M4 18h16"
+  }),
+  save: /*#__PURE__*/React.createElement(Ico, {
+    d: "M5 3h11l3 3v15H5zM8 3v6h7V3M8 21v-7h8v7"
+  }),
+  load: /*#__PURE__*/React.createElement(Ico, {
+    d: "M12 3v12M7 10l5 5 5-5M4 21h16"
+  }),
+  report: /*#__PURE__*/React.createElement(Ico, {
+    d: "M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6"
+  })
+};
+
+// ── Tile Library page (read-only table; click a row to use that tile on a wall) ──────────
+function TileLibrary(props) {
+  const walls = props.walls,
+    groupedTiles = props.groupedTiles;
+  const [q, setQ] = useState("");
+  const [targetId, setTargetId] = useState(null);
+  const target = walls.find(function (w) {
+    return w.id === targetId;
+  }) || walls[0];
+  const targetIdx = walls.indexOf(target);
+  const targetName = target.name && target.name.trim() || "Wall " + (targetIdx + 1);
+  const rows = [];
+  groupedTiles.forEach(function (g) {
+    g.items.forEach(function (it) {
+      rows.push(it);
+    });
+  });
+  const ql = q.trim().toLowerCase();
+  const shown = ql ? rows.filter(function (it) {
+    return ((it.ti.Tile || "") + " " + (it.ti.Manufacturer || "") + " " + (it.ti.Series || "") + " " + (it.ti.Environment || "")).toLowerCase().indexOf(ql) >= 0;
+  }) : rows;
+  const dash = function (v, fmt) {
+    return v == null || v === "" ? "—" : fmt ? fmt(v) : v;
+  };
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(Callout, {
+    tone: "info"
+  }, "Click a row to use that tile on ", /*#__PURE__*/React.createElement("strong", null, targetName), ". Choosing a tile clears that wall's support selection, the same as changing the tile on Data Input."), /*#__PURE__*/React.createElement(Panel, {
+    title: "Tiles (" + shown.length + ")",
+    bodyPadding: false,
+    actions: /*#__PURE__*/React.createElement(React.Fragment, null, walls.length > 1 && /*#__PURE__*/React.createElement(Select, {
+      "aria-label": "Apply to wall",
+      value: target.id,
+      onChange: function (e) {
+        setTargetId(Number(e.target.value));
+      },
+      style: {
+        width: "auto",
+        fontSize: 11,
+        padding: "3px 6px"
+      }
+    }, walls.map(function (w, i) {
+      return /*#__PURE__*/React.createElement("option", {
+        key: w.id,
+        value: w.id
+      }, "Apply to: " + (w.name && w.name.trim() || "Wall " + (i + 1)));
+    })), /*#__PURE__*/React.createElement(Select, {
+      "aria-label": "Environment filter",
+      value: props.envFilter,
+      onChange: props.onEnvFilterChange,
+      style: {
+        width: "auto",
+        fontSize: 11,
+        padding: "3px 6px"
+      }
+    }, /*#__PURE__*/React.createElement("option", {
+      value: "ALL"
+    }, "All Environments"), /*#__PURE__*/React.createElement("option", {
+      value: "INDOOR"
+    }, "Indoor"), /*#__PURE__*/React.createElement("option", {
+      value: "OUTDOOR"
+    }, "Outdoor")), /*#__PURE__*/React.createElement(Input, {
+      "aria-label": "Search tiles",
+      type: "search",
+      placeholder: "Search tiles…",
+      value: q,
+      onChange: function (e) {
+        setQ(e.target.value);
+      },
+      style: {
+        width: 170,
+        fontSize: 11,
+        padding: "3px 8px"
+      }
+    }))
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "pb-table-wrap"
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "pb-table"
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Tile"), /*#__PURE__*/React.createElement("th", null, "Manufacturer"), /*#__PURE__*/React.createElement("th", {
+    className: "num"
+  }, "Pitch"), /*#__PURE__*/React.createElement("th", null, "Class"), /*#__PURE__*/React.createElement("th", null, "Environment"), /*#__PURE__*/React.createElement("th", {
+    className: "num"
+  }, "Nits"), /*#__PURE__*/React.createElement("th", {
+    className: "num"
+  }, "Size mm"), /*#__PURE__*/React.createElement("th", {
+    className: "num"
+  }, "Pixels"), /*#__PURE__*/React.createElement("th", {
+    className: "num"
+  }, "kg"), /*#__PURE__*/React.createElement("th", {
+    className: "num"
+  }, "A (3Φ)"), /*#__PURE__*/React.createElement("th", {
+    className: "num"
+  }, "Inventory"))), /*#__PURE__*/React.createElement("tbody", null, shown.map(function (it) {
+    const t = it.ti;
+    const sel = it.idx === target.tIdx;
+    return /*#__PURE__*/React.createElement("tr", {
+      key: it.idx,
+      className: sel ? "is-selected" : "",
+      style: {
+        cursor: "pointer"
+      },
+      tabIndex: 0,
+      "aria-selected": sel,
+      onClick: function () {
+        props.onPick(target.id, it.idx);
+      },
+      onKeyDown: function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          props.onPick(target.id, it.idx);
+        }
+      }
+    }, /*#__PURE__*/React.createElement("td", {
+      style: {
+        color: sel ? "var(--brand)" : "var(--text)",
+        fontWeight: sel ? 600 : 400
+      }
+    }, t.Tile), /*#__PURE__*/React.createElement("td", {
+      style: {
+        color: "var(--dim)"
+      }
+    }, dash(t.Manufacturer)), /*#__PURE__*/React.createElement("td", {
+      className: "num"
+    }, dash(t.PitchMm)), /*#__PURE__*/React.createElement("td", {
+      style: {
+        color: "var(--dim)"
+      }
+    }, dash(t.TileClass)), /*#__PURE__*/React.createElement("td", {
+      style: {
+        color: "var(--dim)"
+      }
+    }, dash(t.Environment), t.IP ? " · " + t.IP : ""), /*#__PURE__*/React.createElement("td", {
+      className: "num"
+    }, dash(t.Nits, function (v) {
+      return Number(v).toLocaleString();
+    })), /*#__PURE__*/React.createElement("td", {
+      className: "num"
+    }, dash(t.Metric_Wide), " × ", dash(t.Metric_Tall)), /*#__PURE__*/React.createElement("td", {
+      className: "num"
+    }, dash(t.Px_Wide), " × ", dash(t.Px_Tall)), /*#__PURE__*/React.createElement("td", {
+      className: "num"
+    }, dash(t.Metric_Weight)), /*#__PURE__*/React.createElement("td", {
+      className: "num"
+    }, dash(t.A_3PH)), /*#__PURE__*/React.createElement("td", {
+      className: "num"
+    }, dash(t.CtnaInventory, function (v) {
+      return Number(v).toLocaleString();
+    })));
+  }), shown.length === 0 && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+    colSpan: 11
+  }, /*#__PURE__*/React.createElement(EmptyState, null, "No tiles match \"", q, "\"."))))))));
+}
 const TILES = [
 // ── Knowledge-base tiles (CTUS KB, extracted 2026-09-18) ────────────────────────────
 {
@@ -2465,7 +3228,8 @@ function ReportOverlay(props) {
     id: "rpt-controls",
     className: "no-print",
     style: {
-      background: "#1a1a2e",
+      background: "var(--panel)",
+      borderBottom: "1px solid var(--line)",
       padding: "12px 20px",
       display: "flex",
       justifyContent: "space-between",
@@ -2484,75 +3248,34 @@ function ReportOverlay(props) {
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#8888aa",
+      color: "var(--dim)",
       fontSize: "12px"
     }
-  }, "Use Ctrl+P (Win) or Cmd+P (Mac) to save as PDF"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      background: "#0f0f22",
-      borderRadius: 6,
-      padding: 2
-    }
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: function () {
-      onModeChange("client");
-    },
-    style: {
-      background: mode === "client" ? "#4455cc" : "transparent",
-      border: "none",
-      borderRadius: 5,
-      color: "white",
-      fontSize: "11px",
-      fontWeight: 600,
-      padding: "5px 12px",
-      cursor: "pointer"
-    }
-  }, "Client"), /*#__PURE__*/React.createElement("button", {
-    onClick: function () {
-      onModeChange("internal");
-    },
-    style: {
-      background: mode === "internal" ? "#4455cc" : "transparent",
-      border: "none",
-      borderRadius: 5,
-      color: "white",
-      fontSize: "11px",
-      fontWeight: 600,
-      padding: "5px 12px",
-      cursor: "pointer"
-    }
-  }, "Internal"))), /*#__PURE__*/React.createElement("div", {
+  }, "Use Ctrl+P (Win) or Cmd+P (Mac) to save as PDF"), /*#__PURE__*/React.createElement(SegmentedControl, {
+    ariaLabel: "Report type",
+    value: mode,
+    onChange: onModeChange,
+    options: [{
+      value: "client",
+      label: "Client"
+    }, {
+      value: "internal",
+      label: "Internal"
+    }]
+  })), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       gap: 8
     }
-  }, /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement(Button, {
+    variant: "primary",
     onClick: function () {
       try {
         window.print();
       } catch (e) {}
-    },
-    style: {
-      background: "#4455cc",
-      border: "none",
-      borderRadius: 6,
-      color: "white",
-      fontSize: "12px",
-      padding: "6px 14px",
-      cursor: "pointer"
     }
-  }, "Print / Save PDF"), /*#__PURE__*/React.createElement("button", {
-    onClick: onClose,
-    style: {
-      background: "#333",
-      border: "none",
-      borderRadius: 6,
-      color: "white",
-      fontSize: "12px",
-      padding: "6px 14px",
-      cursor: "pointer"
-    }
+  }, "Print / Save PDF"), /*#__PURE__*/React.createElement(Button, {
+    onClick: onClose
   }, "Close"))), /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "32px 40px"
@@ -3039,24 +3762,9 @@ function ReportOverlay(props) {
 
 // ── Small UI components ─────────────────────────────────────────────────────
 function Sect(props) {
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      background: "#1a1a2e",
-      border: "1px solid #2a2a4a",
-      borderRadius: 10,
-      padding: "18px 22px",
-      marginBottom: 16
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#7c8cf8",
-      fontWeight: 700,
-      fontSize: 11,
-      letterSpacing: 2,
-      textTransform: "uppercase",
-      marginBottom: 14
-    }
-  }, props.title), props.children);
+  return /*#__PURE__*/React.createElement(Panel, {
+    title: props.title
+  }, props.children);
 }
 function Row(props) {
   return /*#__PURE__*/React.createElement("div", {
@@ -3068,7 +3776,7 @@ function Row(props) {
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#8888aa",
+      color: "var(--dim)",
       fontSize: 13
     }
   }, props.label), /*#__PURE__*/React.createElement("span", {
@@ -3077,14 +3785,14 @@ function Row(props) {
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#e8e8ff",
+      color: "var(--text)",
       fontWeight: 600,
       fontSize: 15
     }
   }, props.value), props.sub && /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#5555aa",
-      fontSize: 12,
+      color: "var(--dim)",
+      fontSize: 11,
       marginLeft: 8
     }
   }, props.sub)));
@@ -3097,18 +3805,18 @@ function HwRow(props) {
       alignItems: "center",
       marginBottom: 8,
       paddingBottom: 8,
-      borderBottom: "1px solid #1a1a3a"
+      borderBottom: "1px solid var(--line)"
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#c8c8e8",
+      color: "var(--text)",
       fontSize: 13,
       flex: 1,
       paddingRight: 12
     }
   }, props.label), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#e8e8ff",
+      color: "var(--text)",
       fontWeight: 700,
       fontSize: 14,
       minWidth: 28,
@@ -3116,7 +3824,7 @@ function HwRow(props) {
     }
   }, props.qty), props.spare && /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#5a5a8a",
+      color: "var(--faint)",
       fontSize: 12,
       marginLeft: 12,
       minWidth: 60,
@@ -3127,7 +3835,7 @@ function HwRow(props) {
 function Div() {
   return /*#__PURE__*/React.createElement("div", {
     style: {
-      borderTop: "1px solid #2a2a4a",
+      borderTop: "1px solid var(--line)",
       margin: "10px 0"
     }
   });
@@ -3191,8 +3899,8 @@ function ColorPicker(props) {
         borderRadius: 5,
         background: PIXELMAP_PRESETS[name],
         cursor: "pointer",
-        border: sel ? "2px solid #7c8cf8" : "1px solid #2a2a4a",
-        boxShadow: sel ? "0 0 0 2px rgba(124,140,248,0.35)" : "none"
+        border: sel ? "2px solid var(--brand)" : "1px solid var(--line)",
+        boxShadow: sel ? "0 0 0 2px rgb(var(--c-brand-rgb) / 0.25)" : "none"
       }
     });
   })), /*#__PURE__*/React.createElement("button", {
@@ -3209,7 +3917,7 @@ function ColorPicker(props) {
     style: {
       background: "transparent",
       border: "none",
-      color: "#7c8cf8",
+      color: "rgb(var(--c-accent-rgb))",
       fontSize: 11,
       padding: 0,
       cursor: "pointer",
@@ -3219,47 +3927,26 @@ function ColorPicker(props) {
     style: {
       marginTop: 8,
       padding: "10px",
-      background: "#0f0f22",
+      background: "var(--bg)",
       borderRadius: 6,
-      border: "1px solid #2a2a4a"
+      border: "1px solid var(--line)"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      display: "flex",
-      gap: 8,
       marginBottom: 8
     }
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: function () {
-      switchModel("rgb");
-    },
-    style: {
-      flex: 1,
-      background: model === "rgb" ? "#1a2a3a" : "#12122a",
-      border: "1px solid " + (model === "rgb" ? "#2a4a6a" : "#2a2a4a"),
-      borderRadius: 5,
-      color: model === "rgb" ? "#6fafd0" : "#5a5a8a",
-      fontSize: 11,
-      fontWeight: 600,
-      padding: "5px 0",
-      cursor: "pointer"
-    }
-  }, "RGB"), /*#__PURE__*/React.createElement("button", {
-    onClick: function () {
-      switchModel("cmy");
-    },
-    style: {
-      flex: 1,
-      background: model === "cmy" ? "#1a2a3a" : "#12122a",
-      border: "1px solid " + (model === "cmy" ? "#2a4a6a" : "#2a2a4a"),
-      borderRadius: 5,
-      color: model === "cmy" ? "#6fafd0" : "#5a5a8a",
-      fontSize: 11,
-      fontWeight: 600,
-      padding: "5px 0",
-      cursor: "pointer"
-    }
-  }, "CMY")), model === "rgb" ? /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(SegmentedControl, {
+    ariaLabel: "Color model",
+    value: model,
+    onChange: switchModel,
+    options: [{
+      value: "rgb",
+      label: "RGB"
+    }, {
+      value: "cmy",
+      label: "CMY"
+    }]
+  })), model === "rgb" ? /*#__PURE__*/React.createElement("div", {
     style: {
       display: "grid",
       gridTemplateColumns: "1fr 1fr 1fr",
@@ -3269,12 +3956,10 @@ function ColorPicker(props) {
     return /*#__PURE__*/React.createElement("div", {
       key: ch
     }, /*#__PURE__*/React.createElement("label", {
+      className: "pb-label",
       style: {
-        color: "#8888aa",
-        fontSize: 10,
         display: "block",
-        marginBottom: 3,
-        textTransform: "uppercase"
+        marginBottom: 3
       }
     }, ch), /*#__PURE__*/React.createElement("input", {
       type: "number",
@@ -3284,17 +3969,7 @@ function ColorPicker(props) {
       onChange: function (e) {
         setCustomField(ch, clampByte(e.target.value));
       },
-      style: {
-        width: "100%",
-        boxSizing: "border-box",
-        background: "#0f0f2a",
-        border: "1px solid #2a2a4a",
-        borderRadius: 5,
-        color: "#e8e8ff",
-        padding: "6px 6px",
-        fontSize: 13,
-        outline: "none"
-      }
+      className: "pb-input"
     }));
   })) : /*#__PURE__*/React.createElement("div", {
     style: {
@@ -3306,12 +3981,10 @@ function ColorPicker(props) {
     return /*#__PURE__*/React.createElement("div", {
       key: ch
     }, /*#__PURE__*/React.createElement("label", {
+      className: "pb-label",
       style: {
-        color: "#8888aa",
-        fontSize: 10,
         display: "block",
-        marginBottom: 3,
-        textTransform: "uppercase"
+        marginBottom: 3
       }
     }, ch, " %"), /*#__PURE__*/React.createElement("input", {
       type: "number",
@@ -3321,17 +3994,7 @@ function ColorPicker(props) {
       onChange: function (e) {
         setCustomField(ch, clampPct(e.target.value));
       },
-      style: {
-        width: "100%",
-        boxSizing: "border-box",
-        background: "#0f0f2a",
-        border: "1px solid #2a2a4a",
-        borderRadius: 5,
-        color: "#e8e8ff",
-        padding: "6px 6px",
-        fontSize: 13,
-        outline: "none"
-      }
+      className: "pb-input"
     }));
   })), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -3345,12 +4008,12 @@ function ColorPicker(props) {
       width: 22,
       height: 22,
       borderRadius: 4,
-      border: "1px solid #2a2a4a",
+      border: "1px solid var(--line)",
       background: resolveColorSpec(spec)
     }
   }), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#5555aa",
+      color: "var(--faint)",
       fontSize: 11
     }
   }, "Preview: ", resolveColorSpec(spec)))));
@@ -3796,103 +4459,38 @@ function WallCard(props) {
       setCopied(false);
     }, 2000);
   }
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      background: "#141428",
-      border: "1px solid #2a2a4a",
-      borderRadius: 14,
-      padding: "20px 18px",
-      marginBottom: 22
-    }
-  }, activeTab === "input" ? /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      gap: 10,
-      alignItems: "center",
-      marginBottom: 16
-    }
-  }, /*#__PURE__*/React.createElement("input", {
-    type: "text",
-    value: wall.name,
-    onChange: function (e) {
-      onUpdate({
-        name: e.target.value
-      });
-    },
-    placeholder: "Wall " + (wallIndex + 1) + " name (e.g. Upstage Wall)",
-    style: {
-      flex: 1,
-      background: "#0f0f2a",
-      border: "1px solid #2a2a4a",
-      borderRadius: 7,
-      color: "#fff",
-      fontSize: 15,
-      fontWeight: 700,
-      padding: "9px 12px",
-      outline: "none"
-    }
-  }), showRemove && /*#__PURE__*/React.createElement("button", {
-    onClick: onRemove,
-    title: "Remove wall",
-    style: {
-      background: "transparent",
-      border: "1px solid #4a2a2a",
-      color: "#cf6f6f",
-      width: 36,
-      height: 36,
-      borderRadius: 7,
-      cursor: "pointer",
-      fontSize: 16,
-      flexShrink: 0
-    }
-  }, "✕")) : /*#__PURE__*/React.createElement("div", {
-    style: {
-      marginBottom: 16,
-      color: "#7c8cf8",
-      fontWeight: 700,
-      fontSize: 14
-    }
-  }, wall.name && wall.name.trim() || "Wall " + (wallIndex + 1)), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: activeTab === "input" ? "block" : "none"
-    }
-  }, /*#__PURE__*/React.createElement(Sect, {
-    title: "Tile Configuration"
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      marginBottom: 14
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginBottom: 6
-    }
-  }, /*#__PURE__*/React.createElement("label", {
-    style: {
-      color: "#8888aa",
-      fontSize: 12
-    }
-  }, "Tile Type"), /*#__PURE__*/React.createElement("select", {
-    value: envFilter,
-    onChange: props.onEnvFilterChange,
-    style: {
-      background: "#0f0f2a",
-      border: "1px solid #2a2a4a",
-      borderRadius: 6,
-      color: "#8888aa",
-      fontSize: 11,
-      padding: "4px 8px",
-      outline: "none"
-    }
-  }, /*#__PURE__*/React.createElement("option", {
-    value: "ALL"
-  }, "All Environments"), /*#__PURE__*/React.createElement("option", {
-    value: "INDOOR"
-  }, "Indoor"), /*#__PURE__*/React.createElement("option", {
-    value: "OUTDOOR"
-  }, "Outdoor"))), /*#__PURE__*/React.createElement("select", {
+
+  // Freight / Tile Library pages don't use per-wall content; keep state mounted but render nothing.
+  if (activeTab === "freight" || activeTab === "tiles") return null;
+  const isInput = activeTab === "input",
+    isR2 = activeTab === "r2",
+    isLed = activeTab === "led",
+    isPix = activeTab === "pixelmap";
+  const wallTitle = wall.name && wall.name.trim() || "Wall " + (wallIndex + 1);
+  const idp = "w" + wall.id + "-";
+  const tileCfgPanel = /*#__PURE__*/React.createElement(Panel, {
+    title: "Tile Configuration",
+    actions: /*#__PURE__*/React.createElement(Select, {
+      "aria-label": "Environment filter",
+      value: envFilter,
+      onChange: props.onEnvFilterChange,
+      style: {
+        width: "auto",
+        fontSize: 11,
+        padding: "3px 6px"
+      }
+    }, /*#__PURE__*/React.createElement("option", {
+      value: "ALL"
+    }, "All Environments"), /*#__PURE__*/React.createElement("option", {
+      value: "INDOOR"
+    }, "Indoor"), /*#__PURE__*/React.createElement("option", {
+      value: "OUTDOOR"
+    }, "Outdoor"))
+  }, /*#__PURE__*/React.createElement(Field, {
+    label: "Tile type",
+    htmlFor: idp + "tile"
+  }, /*#__PURE__*/React.createElement(Select, {
+    id: idp + "tile",
     value: wall.tIdx,
     onChange: function (e) {
       onUpdate({
@@ -3900,16 +4498,6 @@ function WallCard(props) {
         suppMode: null,
         selHdr: null
       });
-    },
-    style: {
-      width: "100%",
-      background: "#0f0f2a",
-      border: "1px solid #2a2a4a",
-      borderRadius: 7,
-      color: "#e8e8ff",
-      padding: "10px 12px",
-      fontSize: 14,
-      outline: "none"
     }
   }, groupedTiles.map(function (g) {
     return /*#__PURE__*/React.createElement("optgroup", {
@@ -3921,28 +4509,29 @@ function WallCard(props) {
         value: it.idx
       }, it.ti.Tile);
     }));
-  })), /*#__PURE__*/React.createElement("div", {
+  }))), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       gap: 8,
       marginTop: 8,
+      marginBottom: 14,
       flexWrap: "wrap",
       alignItems: "center"
     }
   }, tile.Environment ? /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: 11,
-      fontWeight: 700,
+      fontWeight: 600,
       padding: "3px 9px",
       borderRadius: 20,
-      background: /OUTDOOR/.test(tile.Environment) ? "#0f1a0f" : "#12122a",
-      color: /OUTDOOR/.test(tile.Environment) ? "#6fcf6f" : "#7c8cf8",
-      border: "1px solid " + (/OUTDOOR/.test(tile.Environment) ? "#2a4a2a" : "#2a2a4a")
+      background: "var(--panel2)",
+      color: "var(--dim)",
+      border: "1px solid var(--line)"
     }
   }, tile.Environment) : /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: 11,
-      color: "#5555aa"
+      color: "var(--faint)"
     }
   }, "Environment not specified"), tile.IP && /*#__PURE__*/React.createElement("span", {
     style: {
@@ -3950,29 +4539,22 @@ function WallCard(props) {
       fontWeight: 700,
       padding: "3px 9px",
       borderRadius: 20,
-      background: "#0f1a22",
-      color: "#6fafd0",
-      border: "1px solid #1a3a4a"
+      background: "rgb(var(--c-accent-rgb) / 0.08)",
+      color: "rgb(var(--c-accent-rgb))",
+      border: "1px solid rgb(var(--c-accent-rgb) / 0.4)"
     }
   }, tile.IP), tile.Nits && /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: 11,
-      color: "#8888aa"
+      color: "var(--dim)"
     }
-  }, tile.Nits.toLocaleString(), " nits"))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "grid",
-      gridTemplateColumns: "1fr 1fr 1fr",
-      gap: 12
-    }
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    style: {
-      color: "#8888aa",
-      fontSize: 12,
-      display: "block",
-      marginBottom: 6
-    }
-  }, "Tiles Wide"), /*#__PURE__*/React.createElement("input", {
+  }, tile.Nits.toLocaleString(), " nits")), /*#__PURE__*/React.createElement("div", {
+    className: "pb-grid"
+  }, /*#__PURE__*/React.createElement(Field, {
+    label: "Tiles wide",
+    htmlFor: idp + "wide"
+  }, /*#__PURE__*/React.createElement(Input, {
+    id: idp + "wide",
     type: "number",
     min: "1",
     value: wall.wide,
@@ -3981,26 +4563,12 @@ function WallCard(props) {
         wide: e.target.value
       });
     },
-    placeholder: "0",
-    style: {
-      width: "100%",
-      boxSizing: "border-box",
-      background: "#0f0f2a",
-      border: "1px solid #2a2a4a",
-      borderRadius: 7,
-      color: "#e8e8ff",
-      padding: "10px 12px",
-      fontSize: 16,
-      outline: "none"
-    }
-  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    style: {
-      color: "#8888aa",
-      fontSize: 12,
-      display: "block",
-      marginBottom: 6
-    }
-  }, "Tiles Tall"), /*#__PURE__*/React.createElement("input", {
+    placeholder: "0"
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Tiles tall",
+    htmlFor: idp + "tall"
+  }, /*#__PURE__*/React.createElement(Input, {
+    id: idp + "tall",
     type: "number",
     min: "0",
     step: "0.5",
@@ -4010,26 +4578,12 @@ function WallCard(props) {
         heightVal: e.target.value
       });
     },
-    placeholder: "0",
-    style: {
-      width: "100%",
-      boxSizing: "border-box",
-      background: "#0f0f2a",
-      border: "1px solid #2a2a4a",
-      borderRadius: 7,
-      color: "#e8e8ff",
-      padding: "10px 12px",
-      fontSize: 16,
-      outline: "none"
-    }
-  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    style: {
-      color: "#8888aa",
-      fontSize: 12,
-      display: "block",
-      marginBottom: 6
-    }
-  }, "Spare %"), /*#__PURE__*/React.createElement("input", {
+    placeholder: "0"
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Spare %",
+    htmlFor: idp + "spare"
+  }, /*#__PURE__*/React.createElement(Input, {
+    id: idp + "spare",
     type: "number",
     min: "0",
     step: "1",
@@ -4038,340 +4592,168 @@ function WallCard(props) {
       onUpdate({
         sparePct: e.target.value
       });
-    },
-    style: {
-      width: "100%",
-      boxSizing: "border-box",
-      background: "#0f0f2a",
-      border: "1px solid #2a2a4a",
-      borderRadius: 7,
-      color: "#e8e8ff",
-      padding: "10px 12px",
-      fontSize: 16,
-      outline: "none"
     }
   }))), /*#__PURE__*/React.createElement("div", {
+    className: "pb-hint",
     style: {
-      color: "#5555aa",
-      fontSize: 11,
       marginTop: 8
     }
   }, "Tip: enter a half-step like ", w > 0 ? w : 4, ".5 in Tiles Tall to add one half-tile row on top of the full rows."), showHalfWarning && /*#__PURE__*/React.createElement("div", {
     style: {
-      marginTop: 8,
-      color: "#cf6f6f",
-      fontSize: 12,
-      padding: "8px 12px",
-      background: "#1a0f0f",
-      borderRadius: 6
+      marginTop: 10
     }
-  }, "This product has no half-tile data — enter a whole number of rows."), fullTiles > 0 && /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(Callout, {
+    tone: "error"
+  }, "This product has no half-tile data — enter a whole number of rows.")), fullTiles > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       marginTop: 14,
-      color: "#5555aa",
-      fontSize: 12,
-      textAlign: "center"
+      color: "var(--dim)",
+      fontSize: 12
     }
   }, w, " x ", t, showHalf ? " + " + w + " x " + ht + " half row" : "", " = ", /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#7c8cf8",
+      color: "var(--text)",
       fontWeight: 700
     }
-  }, fullTiles.toLocaleString(), showHalf ? " full + " + halfTiles.toLocaleString() + " half" : "", " tiles")))), ready && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: activeTab === "r2" ? "block" : "none"
-    }
-  }, (tile.CtnaInventory != null || showHalf && halfTile && halfTile.CtnaInventory != null) && /*#__PURE__*/React.createElement(Sect, {
-    title: "Inventory Check"
-  }, tile.CtnaInventory != null && function () {
-    const short = fullSp.grand > tile.CtnaInventory;
-    return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-      style: {
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center"
-      }
-    }, /*#__PURE__*/React.createElement("span", {
-      style: {
-        color: "#c8c8e8",
-        fontSize: 13
-      }
-    }, tileLabel, " needed (incl. spares)"), /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontWeight: 700,
-        fontSize: 14,
-        color: short ? "#cf6f6f" : "#6fcf6f"
-      }
-    }, fullSp.grand, " / ", tile.CtnaInventory)), short && /*#__PURE__*/React.createElement("div", {
-      style: {
-        color: "#cf6f6f",
-        fontSize: 12,
-        marginTop: 4
-      }
-    }, "Short by ", fullSp.grand - tile.CtnaInventory, " ", tileLabel, " tiles."));
-  }(), showHalf && halfTile && halfTile.CtnaInventory != null && function () {
-    const short = halfSp.grand > halfTile.CtnaInventory;
-    return /*#__PURE__*/React.createElement("div", {
-      style: {
-        marginTop: tile.CtnaInventory != null ? 12 : 0
-      }
-    }, tile.CtnaInventory != null && /*#__PURE__*/React.createElement(Div, null), /*#__PURE__*/React.createElement("div", {
-      style: {
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginTop: tile.CtnaInventory != null ? 10 : 0
-      }
-    }, /*#__PURE__*/React.createElement("span", {
-      style: {
-        color: "#c8c8e8",
-        fontSize: 13
-      }
-    }, halfLabel, " needed (incl. spares)"), /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontWeight: 700,
-        fontSize: 14,
-        color: short ? "#cf6f6f" : "#6fcf6f"
-      }
-    }, halfSp.grand, " / ", halfTile.CtnaInventory)), short && /*#__PURE__*/React.createElement("div", {
-      style: {
-        color: "#cf6f6f",
-        fontSize: 12,
-        marginTop: 4
-      }
+  }, fullTiles.toLocaleString(), showHalf ? " full + " + halfTiles.toLocaleString() + " half" : "", " tiles")));
+  const inventoryBlock = ready && (tile.CtnaInventory != null || showHalf && halfTile && halfTile.CtnaInventory != null) && function () {
+    const fullShort = tile.CtnaInventory != null && fullSp.grand > tile.CtnaInventory;
+    const halfShort = showHalf && halfTile && halfTile.CtnaInventory != null && halfSp.grand > halfTile.CtnaInventory;
+    return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
+      className: "pb-section-title"
+    }, "Inventory check"), /*#__PURE__*/React.createElement(StatGrid, null, tile.CtnaInventory != null && /*#__PURE__*/React.createElement(StatTile, {
+      label: (showHalf ? "Full" : "Tiles") + " needed",
+      value: fullSp.grand + " / " + tile.CtnaInventory,
+      sub: "incl. spares / in inventory",
+      tone: fullShort ? "error" : "ok"
+    }), showHalf && halfTile && halfTile.CtnaInventory != null && /*#__PURE__*/React.createElement(StatTile, {
+      label: "Half needed",
+      value: halfSp.grand + " / " + halfTile.CtnaInventory,
+      sub: "incl. spares / in inventory",
+      tone: halfShort ? "error" : "ok"
+    })), fullShort && /*#__PURE__*/React.createElement(Callout, {
+      tone: "error"
+    }, "Short by ", fullSp.grand - tile.CtnaInventory, " ", tileLabel, " tiles."), halfShort && /*#__PURE__*/React.createElement(Callout, {
+      tone: "error"
     }, "Short by ", halfSp.grand - halfTile.CtnaInventory, " ", halfLabel, " tiles."));
-  }())), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: activeTab === "led" ? "block" : "none"
-    }
-  }, /*#__PURE__*/React.createElement(Sect, {
-    title: "Physical Size"
-  }, /*#__PURE__*/React.createElement(Row, {
-    label: "Width",
-    value: calc.wFrac,
-    sub: Math.round(wallWmm).toLocaleString() + " mm"
-  }), /*#__PURE__*/React.createElement(Row, {
-    label: "Height",
-    value: calc.hFrac,
-    sub: Math.round(wallHmm).toLocaleString() + " mm"
-  }), /*#__PURE__*/React.createElement(Row, {
-    label: "Area",
-    value: (wallWm * wallHm).toFixed(3) + " m2",
-    sub: (wallWm * 3.28084 * wallHm * 3.28084).toFixed(2) + " ft2"
-  })), /*#__PURE__*/React.createElement(Sect, {
-    title: "Resolution"
-  }, /*#__PURE__*/React.createElement(Row, {
-    label: "Horizontal",
-    value: pxW.toLocaleString() + " px"
-  }), /*#__PURE__*/React.createElement(Row, {
-    label: "Vertical",
-    value: pxH.toLocaleString() + " px"
-  }), /*#__PURE__*/React.createElement(Row, {
-    label: "Total Pixels",
-    value: (pxW * pxH).toLocaleString() + " px",
-    sub: (pxW * pxH / 1000000).toFixed(2) + " MP"
-  }), /*#__PURE__*/React.createElement(Row, {
-    label: "Pixel Pitch",
-    value: pitchLabel
-  })), /*#__PURE__*/React.createElement(Sect, {
-    title: "Weight"
-  }, /*#__PURE__*/React.createElement(Row, {
-    label: "Total (lbs)",
-    value: totalLbs.toFixed(2) + "#"
-  }), /*#__PURE__*/React.createElement(Row, {
-    label: "Total (kg)",
-    value: totalKg.toFixed(1) + " kg"
-  })), /*#__PURE__*/React.createElement(Sect, {
-    title: "Power Draw"
-  }, /*#__PURE__*/React.createElement(Row, {
-    label: "3-Phase @ " + V3 + "v",
-    value: total3A.toFixed(2) + " A",
-    sub: kw3.toFixed(2) + " kW"
-  }), /*#__PURE__*/React.createElement(Row, {
-    label: "1-Phase @ " + v1Eff + "v",
-    value: total1A.toFixed(2) + " A",
-    sub: kw1.toFixed(2) + " kW"
-  })), socaRows && /*#__PURE__*/React.createElement(Sect, {
-    title: "Power Distribution (SOCA)"
+  }();
+  const soca100 = socaRows ? socaRows.find(function (r) {
+    return r.pct === 100;
+  }) : null;
+  const summaryPanel = ready && /*#__PURE__*/React.createElement(Panel, {
+    title: "Summary",
+    actions: /*#__PURE__*/React.createElement(Button, {
+      onClick: handleCopy,
+      style: copied ? {
+        color: "rgb(var(--c-green-rgb))",
+        borderColor: "rgb(var(--c-green-rgb) / 0.4)"
+      } : undefined
+    }, copied ? "Copied" : "Copy")
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#5555aa",
-      fontSize: 11,
-      marginBottom: 10
+      fontFamily: "monospace",
+      fontSize: 13,
+      lineHeight: 2,
+      color: "var(--text)",
+      whiteSpace: "pre-wrap"
     }
-  }, SOCA_BREAKER_AMPS, "A circuits, ", Math.round(SOCA_DERATE * 100), "% derate, ", SOCA_VOLTAGE, "V single-phase"), socaRows.map(function (r) {
-    return /*#__PURE__*/React.createElement(Row, {
-      key: r.pct,
-      label: r.pct === 100 ? "100% (full white)" : r.pct + "% load",
-      value: r.circuits + " circuits",
-      sub: r.cables + " cables · ~" + r.phaseSpread.toFixed(1) + "/phase"
+  }, summaryText));
+  const gearPanel = ready && gearRows.length > 0 && /*#__PURE__*/React.createElement(Panel, {
+    title: "Suggested Gear List",
+    bodyPadding: false
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "pb-table-wrap"
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "pb-table"
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "Product ID"), /*#__PURE__*/React.createElement("th", null, "Product Name"), /*#__PURE__*/React.createElement("th", {
+    className: "num"
+  }, "Quantity"))), /*#__PURE__*/React.createElement("tbody", null, function () {
+    const cats = [["Active Tile", "Active Tiles"], ["Spare Tile", "Spare Tiles"], ["Structural Support", "Structural Support"]];
+    const out = [];
+    cats.forEach(function (pair) {
+      const cat = pair[0],
+        label = pair[1];
+      const items = gearRows.filter(function (r) {
+        return r.category === cat;
+      });
+      if (!items.length) return;
+      out.push(/*#__PURE__*/React.createElement("tr", {
+        key: "hdr-" + cat
+      }, /*#__PURE__*/React.createElement("td", {
+        colSpan: 3,
+        className: "pb-label",
+        style: {
+          padding: "12px 10px 4px"
+        }
+      }, label)));
+      items.forEach(function (r, i) {
+        out.push(/*#__PURE__*/React.createElement("tr", {
+          key: cat + i
+        }, /*#__PURE__*/React.createElement("td", {
+          style: {
+            fontFamily: "monospace",
+            color: "var(--dim)"
+          }
+        }, r.id), /*#__PURE__*/React.createElement("td", null, r.name), /*#__PURE__*/React.createElement("td", {
+          className: "num",
+          style: {
+            fontWeight: 700
+          }
+        }, r.qty.toLocaleString())));
+      });
     });
-  })), /*#__PURE__*/React.createElement(Sect, {
-    title: "Shipping & Spares"
+    return out;
+  }()))));
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: isInput ? 28 : 24
+    }
+  }, isInput ? /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      alignItems: "center",
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement(Input, {
+    "aria-label": "Wall " + (wallIndex + 1) + " name",
+    type: "text",
+    value: wall.name,
+    onChange: function (e) {
+      onUpdate({
+        name: e.target.value
+      });
+    },
+    placeholder: "Wall " + (wallIndex + 1) + " name (e.g. Upstage Wall)",
+    style: {
+      flex: 1,
+      fontSize: 14,
+      fontWeight: 600,
+      padding: "8px 10px"
+    }
+  }), showRemove && /*#__PURE__*/React.createElement(Button, {
+    variant: "danger",
+    onClick: onRemove,
+    title: "Remove wall",
+    "aria-label": "Remove wall",
+    style: {
+      padding: "7px 11px"
+    }
+  }, "✕")) : /*#__PURE__*/React.createElement("h3", {
+    className: "pb-section-title",
+    style: {
+      fontSize: 14
+    }
+  }, wallTitle), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: isInput ? "block" : "none"
+    }
   }, /*#__PURE__*/React.createElement("div", {
+    className: "pb-split",
     style: {
-      color: "#7c8cf8",
-      fontSize: 11,
-      fontWeight: 700,
-      letterSpacing: 1,
-      textTransform: "uppercase",
-      marginBottom: 8
+      alignItems: "start"
     }
-  }, tile.Tile, " ", /*#__PURE__*/React.createElement("span", {
-    style: {
-      color: "#5555aa",
-      fontWeight: 400
-    }
-  }, "(", tpb, " per box, ", sparePct, "% spare)")), /*#__PURE__*/React.createElement(Row, {
-    label: "Wall Tiles",
-    value: fullTiles.toLocaleString(),
-    sub: fullSp.wallBoxes + " box" + (fullSp.wallBoxes !== 1 ? "es" : "")
-  }), /*#__PURE__*/React.createElement(Row, {
-    label: "Spare Tiles",
-    value: fullSp.spares.toLocaleString(),
-    sub: fullSp.spareBoxes + " box" + (fullSp.spareBoxes !== 1 ? "es" : "")
-  }), /*#__PURE__*/React.createElement(Div, null), /*#__PURE__*/React.createElement(Row, {
-    label: "Full Subtotal",
-    value: fullSp.grand.toLocaleString(),
-    sub: fullSp.totalBoxes + " box" + (fullSp.totalBoxes !== 1 ? "es" : "")
-  }), showHalf && halfSp && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    style: {
-      borderTop: "1px solid #2a2a4a",
-      margin: "14px 0 10px"
-    }
-  }), /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#7c8cf8",
-      fontSize: 11,
-      fontWeight: 700,
-      letterSpacing: 1,
-      textTransform: "uppercase",
-      marginBottom: 8
-    }
-  }, halfTile.Tile, " ", /*#__PURE__*/React.createElement("span", {
-    style: {
-      color: "#5555aa",
-      fontWeight: 400
-    }
-  }, "(", halfTile.Tiles_Per_Box, " per box, ", sparePct, "% spare)")), /*#__PURE__*/React.createElement(Row, {
-    label: "Wall Tiles",
-    value: halfTiles.toLocaleString(),
-    sub: halfSp.wallBoxes + " box" + (halfSp.wallBoxes !== 1 ? "es" : "")
-  }), /*#__PURE__*/React.createElement(Row, {
-    label: "Spare Tiles",
-    value: halfSp.spares.toLocaleString(),
-    sub: halfSp.spareBoxes + " box" + (halfSp.spareBoxes !== 1 ? "es" : "")
-  }), /*#__PURE__*/React.createElement(Div, null), /*#__PURE__*/React.createElement(Row, {
-    label: "Half Subtotal",
-    value: halfSp.grand.toLocaleString(),
-    sub: halfSp.totalBoxes + " box" + (halfSp.totalBoxes !== 1 ? "es" : "")
-  }))), function () {
-    const fullCaseInfo = findCaseInfo(tile);
-    const halfCaseInfo = showHalf ? findCaseInfo(halfTile) : null;
-    if (!fullCaseInfo && !(showHalf && halfCaseInfo)) return null;
-    const fullTrailer = fullCaseInfo ? calcTrailerSpace(fullCaseInfo, fullSp.totalBoxes) : null;
-    const halfTrailer = showHalf && halfCaseInfo ? calcTrailerSpace(halfCaseInfo, halfSp.totalBoxes) : null;
-    return /*#__PURE__*/React.createElement(Sect, {
-      title: "Freight & Cases"
-    }, fullCaseInfo && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-      style: {
-        color: "#7c8cf8",
-        fontSize: 11,
-        fontWeight: 700,
-        letterSpacing: 1,
-        textTransform: "uppercase",
-        marginBottom: 8
-      }
-    }, tileLabel, " Cases"), /*#__PURE__*/React.createElement(Row, {
-      label: "Cases Needed",
-      value: fullSp.totalBoxes,
-      sub: fullCaseInfo.tilesPerCase + " tiles/case"
-    }), /*#__PURE__*/React.createElement(Row, {
-      label: "Case Dimensions",
-      value: fullCaseInfo.caseDimensions || "—"
-    }), fullCaseInfo.caseWeightFullLbs && /*#__PURE__*/React.createElement(Row, {
-      label: "Total Shipping Weight",
-      value: (fullSp.totalBoxes * fullCaseInfo.caseWeightFullLbs).toLocaleString() + " lbs",
-      sub: fullCaseInfo.caseWeightFullLbs + " lbs/case"
-    }), fullTrailer && /*#__PURE__*/React.createElement(Row, {
-      label: "Trailer Length Used",
-      value: formatFeetInches(fullTrailer.feet),
-      sub: fullTrailer.casesPerRow + " cases/row"
-    }), fullCaseInfo.perRowInTrailer && /*#__PURE__*/React.createElement("div", {
-      style: {
-        color: "#5555aa",
-        fontSize: 11,
-        marginTop: 8
-      }
-    }, "Packing note: ", fullCaseInfo.perRowInTrailer), !fullTrailer && /*#__PURE__*/React.createElement("div", {
-      style: {
-        color: "#5555aa",
-        fontSize: 11,
-        marginTop: 8
-      }
-    }, "Trailer footage not available for this packing pattern.")), !fullCaseInfo && /*#__PURE__*/React.createElement("div", {
-      style: {
-        color: "#5555aa",
-        fontSize: 12
-      }
-    }, "Case data not available for ", tileLabel, " yet."), showHalf && /*#__PURE__*/React.createElement("div", {
-      style: {
-        marginTop: 16
-      }
-    }, /*#__PURE__*/React.createElement(Div, null), /*#__PURE__*/React.createElement("div", {
-      style: {
-        color: "#7c8cf8",
-        fontSize: 11,
-        fontWeight: 700,
-        letterSpacing: 1,
-        textTransform: "uppercase",
-        marginBottom: 8,
-        marginTop: 12
-      }
-    }, halfLabel, " Cases"), halfCaseInfo ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(Row, {
-      label: "Cases Needed",
-      value: halfSp.totalBoxes,
-      sub: halfCaseInfo.tilesPerCase + " tiles/case"
-    }), /*#__PURE__*/React.createElement(Row, {
-      label: "Case Dimensions",
-      value: halfCaseInfo.caseDimensions || "—"
-    }), halfCaseInfo.caseWeightFullLbs && /*#__PURE__*/React.createElement(Row, {
-      label: "Total Shipping Weight",
-      value: (halfSp.totalBoxes * halfCaseInfo.caseWeightFullLbs).toLocaleString() + " lbs",
-      sub: halfCaseInfo.caseWeightFullLbs + " lbs/case"
-    }), halfTrailer && /*#__PURE__*/React.createElement(Row, {
-      label: "Trailer Length Used",
-      value: formatFeetInches(halfTrailer.feet),
-      sub: halfTrailer.casesPerRow + " cases/row"
-    }), halfCaseInfo.perRowInTrailer && /*#__PURE__*/React.createElement("div", {
-      style: {
-        color: "#5555aa",
-        fontSize: 11,
-        marginTop: 8
-      }
-    }, "Packing note: ", halfCaseInfo.perRowInTrailer), !halfTrailer && /*#__PURE__*/React.createElement("div", {
-      style: {
-        color: "#5555aa",
-        fontSize: 11,
-        marginTop: 8
-      }
-    }, "Trailer footage not available for this packing pattern.")) : /*#__PURE__*/React.createElement("div", {
-      style: {
-        color: "#5555aa",
-        fontSize: 12
-      }
-    }, "Case data not available for ", halfLabel, " yet.")), /*#__PURE__*/React.createElement("div", {
-      style: {
-        color: "#3a3a6a",
-        fontSize: 10,
-        marginTop: 12
-      }
-    }, "See the Freight tab for the combined total across all walls."));
-  }()), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: activeTab === "input" ? "block" : "none"
-    }
-  }, /*#__PURE__*/React.createElement(Sect, {
+  }, tileCfgPanel, ready && /*#__PURE__*/React.createElement(Panel, {
     title: "Structural Support"
   }, function () {
     const totalRows = t + (showHalf ? ht : 0);
@@ -4384,16 +4766,16 @@ function WallCard(props) {
       style: {
         marginBottom: 14,
         padding: "10px 12px",
-        borderRadius: 8,
-        background: "#0d1520",
-        border: "1px solid #1a2a3a"
+        borderRadius: 7,
+        background: "rgb(var(--c-accent-rgb) / 0.06)",
+        border: "1px solid rgb(var(--c-accent-rgb) / 0.25)"
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#7c8cf8",
-        fontSize: 11,
-        fontWeight: 700,
-        letterSpacing: 1,
+        color: "var(--dim)",
+        fontSize: 10.5,
+        fontWeight: 600,
+        letterSpacing: "0.08em",
         textTransform: "uppercase",
         marginBottom: 6
       }
@@ -4402,35 +4784,35 @@ function WallCard(props) {
         display: "flex",
         gap: 18,
         fontSize: 12,
-        color: "#8888aa",
+        color: "var(--dim)",
         flexWrap: "wrap"
       }
     }, hangLimit != null && /*#__PURE__*/React.createElement("span", null, "Max Hang (Flown): ", /*#__PURE__*/React.createElement("span", {
       style: {
-        color: hangExceeded && wall.suppMode === "flown" ? "#cf6f6f" : "#c8c8e8",
+        color: hangExceeded && wall.suppMode === "flown" ? "rgb(var(--c-red-rgb))" : "var(--text)",
         fontWeight: 700
       }
     }, hangLimit, " tiles")), stackLimit != null && /*#__PURE__*/React.createElement("span", null, "Max Stack (Ground): ", /*#__PURE__*/React.createElement("span", {
       style: {
-        color: stackExceeded && wall.suppMode === "ground" ? "#cf6f6f" : "#c8c8e8",
+        color: stackExceeded && wall.suppMode === "ground" ? "rgb(var(--c-red-rgb))" : "var(--text)",
         fontWeight: 700
       }
     }, stackLimit, " tiles"))), tile.MaxStackNote && /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#5555aa",
+        color: "var(--faint)",
         fontSize: 11,
         marginTop: 6
       }
     }, tile.MaxStackNote), wall.suppMode === "flown" && hangExceeded && /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#cf6f6f",
+        color: "rgb(var(--c-red-rgb))",
         fontSize: 12,
         marginTop: 8,
         fontWeight: 600
       }
     }, "⚠ Wall is ", totalRows, " tiles tall — exceeds this tile's ", hangLimit, "-tile max hang rating for flown installs."), wall.suppMode === "ground" && stackExceeded && /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#cf6f6f",
+        color: "rgb(var(--c-red-rgb))",
         fontSize: 12,
         marginTop: 8,
         fontWeight: 600
@@ -4440,16 +4822,16 @@ function WallCard(props) {
     style: {
       marginBottom: 14,
       padding: "10px 12px",
-      borderRadius: 8,
-      background: "#0d1520",
-      border: "1px solid #1a2a3a"
+      borderRadius: 7,
+      background: "rgb(var(--c-accent-rgb) / 0.06)",
+      border: "1px solid rgb(var(--c-accent-rgb) / 0.25)"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7c8cf8",
-      fontSize: 11,
-      fontWeight: 700,
-      letterSpacing: 1,
+      color: "var(--dim)",
+      fontSize: 10.5,
+      fontWeight: 600,
+      letterSpacing: "0.08em",
       textTransform: "uppercase",
       marginBottom: 8
     }
@@ -4463,88 +4845,48 @@ function WallCard(props) {
     spare: brackets.twoWaySpare
   }), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#5555aa",
+      color: "var(--faint)",
       fontSize: 11,
       marginTop: 6
     }
   }, "Derived from the ", w, "-wide x ", t + (showHalf ? ht : 0), "-tall point grid — same rule for flown or ground.")), !hw && /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#5555aa",
+      color: "var(--faint)",
       fontSize: 13
     }
   }, "Hardware not yet defined for ", tile.Tile, "."), hw && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "pb-label",
     style: {
-      color: "#8888aa",
-      fontSize: 12,
-      marginBottom: 12
+      marginBottom: 8
     }
-  }, "Select installation method:"), /*#__PURE__*/React.createElement("div", {
+  }, "Installation method"), /*#__PURE__*/React.createElement("div", {
     style: {
-      display: "flex",
-      gap: 10,
       marginBottom: 16
     }
-  }, /*#__PURE__*/React.createElement("div", {
-    onClick: function () {
+  }, /*#__PURE__*/React.createElement(SegmentedControl, {
+    ariaLabel: "Installation method",
+    value: wall.suppMode,
+    onChange: function (v) {
       onUpdate({
-        suppMode: wall.suppMode === "flown" ? null : "flown",
+        suppMode: wall.suppMode === v ? null : v,
         selHdr: null
       });
     },
+    options: [{
+      value: "flown",
+      label: "Flown"
+    }, {
+      value: "ground",
+      label: "Ground Supported"
+    }]
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "pb-hint",
     style: {
-      flex: 1,
-      padding: "12px 16px",
-      background: wall.suppMode === "flown" ? "#1a1a38" : "#12122a",
-      border: "1px solid " + (wall.suppMode === "flown" ? "#7c8cf8" : "#2a2a4a"),
-      borderRadius: 8,
-      cursor: "pointer",
-      textAlign: "center",
-      userSelect: "none"
+      marginTop: 6
     }
-  }, /*#__PURE__*/React.createElement("div", {
+  }, "Flown: rigged from overhead · Ground Supported: floor-based structure. Click the active mode again to clear it.")), wall.suppMode === "flown" && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: wall.suppMode === "flown" ? "#e8e8ff" : "#8888aa",
-      fontWeight: 700,
-      fontSize: 13
-    }
-  }, "Flown"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#5555aa",
-      fontSize: 11,
-      marginTop: 3
-    }
-  }, "Rigged from overhead")), /*#__PURE__*/React.createElement("div", {
-    onClick: function () {
-      onUpdate({
-        suppMode: wall.suppMode === "ground" ? null : "ground",
-        selHdr: null
-      });
-    },
-    style: {
-      flex: 1,
-      padding: "12px 16px",
-      background: wall.suppMode === "ground" ? "#1a1a38" : "#12122a",
-      border: "1px solid " + (wall.suppMode === "ground" ? "#7c8cf8" : "#2a2a4a"),
-      borderRadius: 8,
-      cursor: "pointer",
-      textAlign: "center",
-      userSelect: "none"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: wall.suppMode === "ground" ? "#e8e8ff" : "#8888aa",
-      fontWeight: 700,
-      fontSize: 13
-    }
-  }, "Ground Supported"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#5555aa",
-      fontSize: 11,
-      marginTop: 3
-    }
-  }, "Floor-based structure"))), wall.suppMode === "flown" && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#8888aa",
+      color: "var(--dim)",
       fontSize: 12,
       marginBottom: 10
     }
@@ -4560,13 +4902,10 @@ function WallCard(props) {
           selHdr: i
         });
       },
+      className: "opt" + (sel ? " is-active" : ""),
       style: {
-        border: "1px solid " + (sel ? "#7c8cf8" : "#2a2a4a"),
-        borderRadius: 8,
         padding: "12px 14px",
-        marginBottom: 8,
-        cursor: "pointer",
-        background: sel ? "#1a1a38" : "#12122a"
+        marginBottom: 8
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
@@ -4575,19 +4914,19 @@ function WallCard(props) {
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
-        color: sel ? "#e8e8ff" : "#aaaacc",
+        color: sel ? "var(--brand)" : "var(--text)",
         fontWeight: 600,
         fontSize: 13
       }
     }, cfg.h.name + tag), /*#__PURE__*/React.createElement("span", {
       style: {
-        color: cfg.sym ? "#6fcf6f" : "#cf6f6f",
+        color: cfg.sym ? "rgb(var(--c-green-rgb))" : "rgb(var(--c-amber-rgb))",
         fontSize: 11,
         fontWeight: 700
       }
     }, cfg.sym ? "Symmetric" : "Asymmetric")), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#5555aa",
+        color: "var(--faint)",
         fontSize: 12,
         marginTop: 4
       }
@@ -4595,16 +4934,17 @@ function WallCard(props) {
   }), selCfg && /*#__PURE__*/React.createElement("div", {
     style: {
       marginTop: 16,
-      background: "#0d1520",
-      borderRadius: 8,
+      background: "var(--panel2)",
+      border: "1px solid var(--line)",
+      borderRadius: 7,
       padding: "14px 16px"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7c8cf8",
-      fontSize: 11,
-      fontWeight: 700,
-      letterSpacing: 2,
+      color: "var(--dim)",
+      fontSize: 10.5,
+      fontWeight: 600,
+      letterSpacing: "0.08em",
       textTransform: "uppercase",
       marginBottom: 12
     }
@@ -4619,27 +4959,27 @@ function WallCard(props) {
   })), !gnd && !hw.mustFly && /*#__PURE__*/React.createElement("div", {
     style: {
       marginTop: 12,
-      color: "#7c6f2a",
+      color: "rgb(var(--c-amber-rgb))",
       fontSize: 12,
       padding: "8px 12px",
-      background: "#1a1a10",
+      background: "rgb(var(--c-amber-rgb) / 0.08)",
       borderRadius: 6
     }
   }, "Ground support uses a pipe/cheeseboro system - calculate manually.")), wall.suppMode === "ground" && hw.mustFly && /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#cf6f6f",
+      color: "rgb(var(--c-red-rgb))",
       fontSize: 13,
       padding: "10px 12px",
-      background: "#1a0f0f",
+      background: "rgb(var(--c-red-rgb) / 0.08)",
       borderRadius: 6,
-      border: "1px solid #4a2a2a"
+      border: "1px solid rgb(var(--c-red-rgb) / 0.4)"
     }
   }, "The ", tileLabel, " does not accommodate ground support. This tile must be flown."), wall.suppMode === "ground" && !hw.mustFly && !gnd && /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7c6f2a",
+      color: "rgb(var(--c-amber-rgb))",
       fontSize: 13,
       padding: "8px 12px",
-      background: "#1a1a10",
+      background: "rgb(var(--c-amber-rgb) / 0.08)",
       borderRadius: 6
     }
   }, "Ground support for ", tile.Tile, " uses a pipe/cheeseboro system - calculate manually."), wall.suppMode === "ground" && !hw.mustFly && gnd && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
@@ -4648,7 +4988,7 @@ function WallCard(props) {
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#8888aa",
+      color: "var(--dim)",
       fontSize: 12,
       marginBottom: 8
     }
@@ -4663,9 +5003,9 @@ function WallCard(props) {
   }, colItems.map(function (col) {
     const sup = suppCols.indexOf(col) >= 0;
     const ctr = centerCols.indexOf(col) >= 0;
-    const bg = !sup ? "#1a1a2e" : ctr ? "#f0b429" : "#7c8cf8";
-    const bdr = !sup ? "#2a2a4a" : ctr ? "#f0b429" : "#7c8cf8";
-    const clr = !sup ? "#333344" : ctr ? "#1a1200" : "#fff";
+    const bg = !sup ? "var(--panel)" : ctr ? "rgb(var(--c-accent-rgb))" : "var(--brand)";
+    const bdr = !sup ? "var(--line)" : ctr ? "rgb(var(--c-accent-rgb))" : "var(--brand)";
+    const clr = !sup ? "var(--faint)" : "#0E1116";
     return /*#__PURE__*/React.createElement("div", {
       key: col,
       style: {
@@ -4702,11 +5042,11 @@ function WallCard(props) {
       width: 12,
       height: 12,
       borderRadius: 2,
-      background: "#7c8cf8"
+      background: "var(--brand)"
     }
   }), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#8888aa",
+      color: "var(--dim)",
       fontSize: 11
     }
   }, "Supported (", suppCols.length, ")")), /*#__PURE__*/React.createElement("div", {
@@ -4720,11 +5060,11 @@ function WallCard(props) {
       width: 12,
       height: 12,
       borderRadius: 2,
-      background: "#f0b429"
+      background: "rgb(var(--c-accent-rgb))"
     }
   }), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#8888aa",
+      color: "var(--dim)",
       fontSize: 11
     }
   }, "Center (", centerCols.length, ")")), /*#__PURE__*/React.createElement("div", {
@@ -4738,20 +5078,20 @@ function WallCard(props) {
       width: 12,
       height: 12,
       borderRadius: 2,
-      background: "#1a1a2e",
-      border: "1px solid #2a2a4a"
+      background: "var(--panel)",
+      border: "1px solid var(--line)"
     }
   }), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#8888aa",
+      color: "var(--dim)",
       fontSize: 11
     }
   }, "Unsupported (", w - suppCols.length, ")")))), /*#__PURE__*/React.createElement(Div, null), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7c8cf8",
-      fontSize: 11,
-      fontWeight: 700,
-      letterSpacing: 2,
+      color: "var(--dim)",
+      fontSize: 10.5,
+      fontWeight: 600,
+      letterSpacing: "0.08em",
       textTransform: "uppercase",
       marginBottom: 12,
       marginTop: 8
@@ -4787,18 +5127,251 @@ function WallCard(props) {
   }), /*#__PURE__*/React.createElement("div", {
     style: {
       marginTop: 10,
-      color: "#5555aa",
+      color: "var(--faint)",
       fontSize: 11
     }
-  }, gnd.spineH && /*#__PURE__*/React.createElement("div", null, "Spine: floor(", Math.round(wallHmm), "mm / ", gnd.spineH, "mm) = ", Math.floor(wallHmm / gnd.spineH), " x ", suppCols.length, " cols = ", spineCount), /*#__PURE__*/React.createElement("div", null, "Ballast: ", totalLbs.toFixed(1), " lbs = ", sandbags, " x 25# = ", sandbags * 25, " lbs")))))), /*#__PURE__*/React.createElement("div", {
+  }, gnd.spineH && /*#__PURE__*/React.createElement("div", null, "Spine: floor(", Math.round(wallHmm), "mm / ", gnd.spineH, "mm) = ", Math.floor(wallHmm / gnd.spineH), " x ", suppCols.length, " cols = ", spineCount), /*#__PURE__*/React.createElement("div", null, "Ballast: ", totalLbs.toFixed(1), " lbs = ", sandbags, " x 25# = ", sandbags * 25, " lbs"))))))), ready && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
-      display: activeTab === "pixelmap" ? "block" : "none"
+      display: isR2 ? "block" : "none"
     }
-  }, /*#__PURE__*/React.createElement(Sect, {
+  }, inventoryBlock, /*#__PURE__*/React.createElement("div", {
+    className: "pb-split",
+    style: {
+      alignItems: "start"
+    }
+  }, summaryPanel, gearPanel)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: isLed ? "block" : "none"
+    }
+  }, /*#__PURE__*/React.createElement(StatGrid, null, /*#__PURE__*/React.createElement(StatTile, {
+    label: "Width",
+    value: calc.wFrac,
+    sub: Math.round(wallWmm).toLocaleString() + " mm"
+  }), /*#__PURE__*/React.createElement(StatTile, {
+    label: "Height",
+    value: calc.hFrac,
+    sub: Math.round(wallHmm).toLocaleString() + " mm"
+  }), /*#__PURE__*/React.createElement(StatTile, {
+    label: "Area",
+    value: (wallWm * wallHm).toFixed(3) + " m2",
+    sub: (wallWm * 3.28084 * wallHm * 3.28084).toFixed(2) + " ft2"
+  }), /*#__PURE__*/React.createElement(StatTile, {
+    label: "Resolution",
+    value: pxW.toLocaleString() + " × " + pxH.toLocaleString(),
+    sub: (pxW * pxH).toLocaleString() + " px · " + (pxW * pxH / 1000000).toFixed(2) + " MP"
+  }), /*#__PURE__*/React.createElement(StatTile, {
+    label: "Pixel pitch",
+    value: pitchLabel
+  }), /*#__PURE__*/React.createElement(StatTile, {
+    label: "Tiles",
+    value: (fullTiles + (showHalf ? halfTiles : 0)).toLocaleString(),
+    sub: showHalf ? fullTiles.toLocaleString() + " full · " + halfTiles.toLocaleString() + " half" : "full tiles"
+  }), /*#__PURE__*/React.createElement(StatTile, {
+    label: "Weight",
+    value: totalLbs.toFixed(2) + "#",
+    sub: totalKg.toFixed(1) + " kg"
+  }), /*#__PURE__*/React.createElement(StatTile, {
+    label: "3-Phase @ " + V3 + "v",
+    value: total3A.toFixed(2) + " A",
+    sub: kw3.toFixed(2) + " kW"
+  }), /*#__PURE__*/React.createElement(StatTile, {
+    label: "1-Phase @ " + v1Eff + "v",
+    value: total1A.toFixed(2) + " A",
+    sub: kw1.toFixed(2) + " kW"
+  }), soca100 && /*#__PURE__*/React.createElement(StatTile, {
+    label: "SOCA circuits (100%)",
+    value: soca100.circuits,
+    sub: SOCA_BREAKER_AMPS + "A · " + soca100.cables + " cables"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "pb-split",
+    style: {
+      alignItems: "start"
+    }
+  }, socaRows && /*#__PURE__*/React.createElement(Panel, {
+    title: "Power Distribution (SOCA)"
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "var(--faint)",
+      fontSize: 11,
+      marginBottom: 10
+    }
+  }, SOCA_BREAKER_AMPS, "A circuits, ", Math.round(SOCA_DERATE * 100), "% derate, ", SOCA_VOLTAGE, "V single-phase"), socaRows.map(function (r) {
+    return /*#__PURE__*/React.createElement(Row, {
+      key: r.pct,
+      label: r.pct === 100 ? "100% (full white)" : r.pct + "% load",
+      value: r.circuits + " circuits",
+      sub: r.cables + " cables · ~" + r.phaseSpread.toFixed(1) + "/phase"
+    });
+  })), /*#__PURE__*/React.createElement(Panel, {
+    title: "Shipping & Spares"
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "var(--dim)",
+      fontSize: 10.5,
+      fontWeight: 600,
+      letterSpacing: "0.08em",
+      textTransform: "uppercase",
+      marginBottom: 8
+    }
+  }, tile.Tile, " ", /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "var(--faint)",
+      fontWeight: 400
+    }
+  }, "(", tpb, " per box, ", sparePct, "% spare)")), /*#__PURE__*/React.createElement(Row, {
+    label: "Wall Tiles",
+    value: fullTiles.toLocaleString(),
+    sub: fullSp.wallBoxes + " box" + (fullSp.wallBoxes !== 1 ? "es" : "")
+  }), /*#__PURE__*/React.createElement(Row, {
+    label: "Spare Tiles",
+    value: fullSp.spares.toLocaleString(),
+    sub: fullSp.spareBoxes + " box" + (fullSp.spareBoxes !== 1 ? "es" : "")
+  }), /*#__PURE__*/React.createElement(Div, null), /*#__PURE__*/React.createElement(Row, {
+    label: "Full Subtotal",
+    value: fullSp.grand.toLocaleString(),
+    sub: fullSp.totalBoxes + " box" + (fullSp.totalBoxes !== 1 ? "es" : "")
+  }), showHalf && halfSp && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      borderTop: "1px solid var(--line)",
+      margin: "14px 0 10px"
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "var(--dim)",
+      fontSize: 10.5,
+      fontWeight: 600,
+      letterSpacing: "0.08em",
+      textTransform: "uppercase",
+      marginBottom: 8
+    }
+  }, halfTile.Tile, " ", /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "var(--faint)",
+      fontWeight: 400
+    }
+  }, "(", halfTile.Tiles_Per_Box, " per box, ", sparePct, "% spare)")), /*#__PURE__*/React.createElement(Row, {
+    label: "Wall Tiles",
+    value: halfTiles.toLocaleString(),
+    sub: halfSp.wallBoxes + " box" + (halfSp.wallBoxes !== 1 ? "es" : "")
+  }), /*#__PURE__*/React.createElement(Row, {
+    label: "Spare Tiles",
+    value: halfSp.spares.toLocaleString(),
+    sub: halfSp.spareBoxes + " box" + (halfSp.spareBoxes !== 1 ? "es" : "")
+  }), /*#__PURE__*/React.createElement(Div, null), /*#__PURE__*/React.createElement(Row, {
+    label: "Half Subtotal",
+    value: halfSp.grand.toLocaleString(),
+    sub: halfSp.totalBoxes + " box" + (halfSp.totalBoxes !== 1 ? "es" : "")
+  }))), function () {
+    const fullCaseInfo = findCaseInfo(tile);
+    const halfCaseInfo = showHalf ? findCaseInfo(halfTile) : null;
+    if (!fullCaseInfo && !(showHalf && halfCaseInfo)) return null;
+    const fullTrailer = fullCaseInfo ? calcTrailerSpace(fullCaseInfo, fullSp.totalBoxes) : null;
+    const halfTrailer = showHalf && halfCaseInfo ? calcTrailerSpace(halfCaseInfo, halfSp.totalBoxes) : null;
+    return /*#__PURE__*/React.createElement(Panel, {
+      title: "Freight & Cases"
+    }, fullCaseInfo && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "var(--dim)",
+        fontSize: 10.5,
+        fontWeight: 600,
+        letterSpacing: "0.08em",
+        textTransform: "uppercase",
+        marginBottom: 8
+      }
+    }, tileLabel, " Cases"), /*#__PURE__*/React.createElement(Row, {
+      label: "Cases Needed",
+      value: fullSp.totalBoxes,
+      sub: fullCaseInfo.tilesPerCase + " tiles/case"
+    }), /*#__PURE__*/React.createElement(Row, {
+      label: "Case Dimensions",
+      value: fullCaseInfo.caseDimensions || "—"
+    }), fullCaseInfo.caseWeightFullLbs && /*#__PURE__*/React.createElement(Row, {
+      label: "Total Shipping Weight",
+      value: (fullSp.totalBoxes * fullCaseInfo.caseWeightFullLbs).toLocaleString() + " lbs",
+      sub: fullCaseInfo.caseWeightFullLbs + " lbs/case"
+    }), fullTrailer && /*#__PURE__*/React.createElement(Row, {
+      label: "Trailer Length Used",
+      value: formatFeetInches(fullTrailer.feet),
+      sub: fullTrailer.casesPerRow + " cases/row"
+    }), fullCaseInfo.perRowInTrailer && /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "var(--faint)",
+        fontSize: 11,
+        marginTop: 8
+      }
+    }, "Packing note: ", fullCaseInfo.perRowInTrailer), !fullTrailer && /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "var(--faint)",
+        fontSize: 11,
+        marginTop: 8
+      }
+    }, "Trailer footage not available for this packing pattern.")), !fullCaseInfo && /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "var(--faint)",
+        fontSize: 12
+      }
+    }, "Case data not available for ", tileLabel, " yet."), showHalf && /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginTop: 16
+      }
+    }, /*#__PURE__*/React.createElement(Div, null), /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "var(--dim)",
+        fontSize: 10.5,
+        fontWeight: 600,
+        letterSpacing: "0.08em",
+        textTransform: "uppercase",
+        marginBottom: 8,
+        marginTop: 12
+      }
+    }, halfLabel, " Cases"), halfCaseInfo ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(Row, {
+      label: "Cases Needed",
+      value: halfSp.totalBoxes,
+      sub: halfCaseInfo.tilesPerCase + " tiles/case"
+    }), /*#__PURE__*/React.createElement(Row, {
+      label: "Case Dimensions",
+      value: halfCaseInfo.caseDimensions || "—"
+    }), halfCaseInfo.caseWeightFullLbs && /*#__PURE__*/React.createElement(Row, {
+      label: "Total Shipping Weight",
+      value: (halfSp.totalBoxes * halfCaseInfo.caseWeightFullLbs).toLocaleString() + " lbs",
+      sub: halfCaseInfo.caseWeightFullLbs + " lbs/case"
+    }), halfTrailer && /*#__PURE__*/React.createElement(Row, {
+      label: "Trailer Length Used",
+      value: formatFeetInches(halfTrailer.feet),
+      sub: halfTrailer.casesPerRow + " cases/row"
+    }), halfCaseInfo.perRowInTrailer && /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "var(--faint)",
+        fontSize: 11,
+        marginTop: 8
+      }
+    }, "Packing note: ", halfCaseInfo.perRowInTrailer), !halfTrailer && /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "var(--faint)",
+        fontSize: 11,
+        marginTop: 8
+      }
+    }, "Trailer footage not available for this packing pattern.")) : /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "var(--faint)",
+        fontSize: 12
+      }
+    }, "Case data not available for ", halfLabel, " yet.")), /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "var(--faint)",
+        fontSize: 10,
+        marginTop: 12
+      }
+    }, "See the Freight tab for the combined total across all walls."));
+  }())), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: isPix ? "block" : "none"
+    }
+  }, /*#__PURE__*/React.createElement(Panel, {
     title: "Pixel Map Export"
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#8888aa",
+      color: "var(--dim)",
       fontSize: 12,
       marginBottom: 14,
       lineHeight: 1.5
@@ -4822,142 +5395,75 @@ function WallCard(props) {
     });
   }), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#5555aa",
+      color: "var(--faint)",
       fontSize: 11
     }
   }, "Diagonal cycle: row + column position picks the outline color. The wall's name above is centered on the map.")), showHalf && /*#__PURE__*/React.createElement("div", {
     style: {
       marginBottom: 12
     }
-  }, /*#__PURE__*/React.createElement("label", {
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "pb-label",
     style: {
-      display: "block",
-      color: "#8888aa",
-      fontSize: 11,
-      marginBottom: 6,
-      textTransform: "uppercase",
-      letterSpacing: 1
+      marginBottom: 6
     }
-  }, "Half Tile Row Position"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      gap: 8
-    }
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: function () {
+  }, "Half tile row position"), /*#__PURE__*/React.createElement(SegmentedControl, {
+    ariaLabel: "Half tile row position",
+    value: wall.halfPosition,
+    onChange: function (v) {
       onUpdate({
-        halfPosition: "top"
+        halfPosition: v
       });
     },
-    style: {
-      flex: 1,
-      background: wall.halfPosition === "top" ? "#1a2a3a" : "#12122a",
-      border: "1px solid " + (wall.halfPosition === "top" ? "#2a4a6a" : "#2a2a4a"),
-      borderRadius: 6,
-      color: wall.halfPosition === "top" ? "#6fafd0" : "#5a5a8a",
-      fontSize: 12,
-      fontWeight: 600,
-      padding: "7px 0",
-      cursor: "pointer"
-    }
-  }, "Top"), /*#__PURE__*/React.createElement("button", {
-    onClick: function () {
-      onUpdate({
-        halfPosition: "bottom"
-      });
-    },
-    style: {
-      flex: 1,
-      background: wall.halfPosition === "bottom" ? "#1a2a3a" : "#12122a",
-      border: "1px solid " + (wall.halfPosition === "bottom" ? "#2a4a6a" : "#2a2a4a"),
-      borderRadius: 6,
-      color: wall.halfPosition === "bottom" ? "#6fafd0" : "#5a5a8a",
-      fontSize: 12,
-      fontWeight: 600,
-      padding: "7px 0",
-      cursor: "pointer"
-    }
-  }, "Bottom"))), /*#__PURE__*/React.createElement("div", {
+    options: [{
+      value: "top",
+      label: "Top"
+    }, {
+      value: "bottom",
+      label: "Bottom"
+    }]
+  })), /*#__PURE__*/React.createElement("div", {
     style: {
       marginBottom: 14
     }
-  }, /*#__PURE__*/React.createElement("label", {
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "pb-label",
     style: {
-      display: "block",
-      color: "#8888aa",
-      fontSize: 11,
-      marginBottom: 8,
-      textTransform: "uppercase",
-      letterSpacing: 1
+      marginBottom: 8
     }
-  }, "Tile Background"), /*#__PURE__*/React.createElement("div", {
+  }, "Tile background"), /*#__PURE__*/React.createElement("div", {
     style: {
-      display: "flex",
-      gap: 8,
       marginBottom: 12
     }
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: function () {
+  }, /*#__PURE__*/React.createElement(SegmentedControl, {
+    ariaLabel: "Tile background",
+    value: wall.bgMode || "solid",
+    onChange: function (v) {
       onUpdate({
-        bgMode: "solid"
+        bgMode: v
       });
     },
+    options: [{
+      value: "solid",
+      label: "Solid Color"
+    }, {
+      value: "shades",
+      label: "Shades of One Color"
+    }, {
+      value: "twoColor",
+      label: "Alternate Two Colors"
+    }]
+  })), /*#__PURE__*/React.createElement("div", {
     style: {
-      flex: 1,
-      background: (wall.bgMode || "solid") === "solid" ? "#1a2a3a" : "#12122a",
-      border: "1px solid " + ((wall.bgMode || "solid") === "solid" ? "#2a4a6a" : "#2a2a4a"),
-      borderRadius: 6,
-      color: (wall.bgMode || "solid") === "solid" ? "#6fafd0" : "#5a5a8a",
-      fontSize: 11,
-      fontWeight: 600,
-      padding: "7px 4px",
-      cursor: "pointer"
-    }
-  }, "Solid Color"), /*#__PURE__*/React.createElement("button", {
-    onClick: function () {
-      onUpdate({
-        bgMode: "shades"
-      });
-    },
-    style: {
-      flex: 1,
-      background: wall.bgMode === "shades" ? "#1a2a3a" : "#12122a",
-      border: "1px solid " + (wall.bgMode === "shades" ? "#2a4a6a" : "#2a2a4a"),
-      borderRadius: 6,
-      color: wall.bgMode === "shades" ? "#6fafd0" : "#5a5a8a",
-      fontSize: 11,
-      fontWeight: 600,
-      padding: "7px 4px",
-      cursor: "pointer"
-    }
-  }, "Shades of One Color"), /*#__PURE__*/React.createElement("button", {
-    onClick: function () {
-      onUpdate({
-        bgMode: "twoColor"
-      });
-    },
-    style: {
-      flex: 1,
-      background: wall.bgMode === "twoColor" ? "#1a2a3a" : "#12122a",
-      border: "1px solid " + (wall.bgMode === "twoColor" ? "#2a4a6a" : "#2a2a4a"),
-      borderRadius: 6,
-      color: wall.bgMode === "twoColor" ? "#6fafd0" : "#5a5a8a",
-      fontSize: 11,
-      fontWeight: 600,
-      padding: "7px 4px",
-      cursor: "pointer"
-    }
-  }, "Alternate Two Colors")), /*#__PURE__*/React.createElement("div", {
-    style: {
-      background: "#12122a",
-      borderRadius: 8,
+      background: "var(--bg)",
+      borderRadius: 7,
       padding: "12px",
-      border: "1px solid #2a2a4a"
+      border: "1px solid var(--line)"
     }
   }, /*#__PURE__*/React.createElement("label", {
     style: {
       display: "block",
-      color: "#8888aa",
+      color: "var(--dim)",
       fontSize: 11,
       marginBottom: 8
     }
@@ -4970,7 +5476,7 @@ function WallCard(props) {
     }
   }), wall.bgMode === "shades" && /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#5555aa",
+      color: "var(--faint)",
       fontSize: 11,
       marginTop: 10
     }
@@ -4978,12 +5484,12 @@ function WallCard(props) {
     style: {
       marginTop: 16,
       paddingTop: 14,
-      borderTop: "1px solid #2a2a4a"
+      borderTop: "1px solid var(--line)"
     }
   }, /*#__PURE__*/React.createElement("label", {
     style: {
       display: "block",
-      color: "#8888aa",
+      color: "var(--dim)",
       fontSize: 11,
       marginBottom: 8
     }
@@ -4996,31 +5502,27 @@ function WallCard(props) {
     }
   }), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#5555aa",
+      color: "var(--faint)",
       fontSize: 11,
       marginTop: 10
     }
-  }, "Tiles alternate between Color 1 and Color 2 in a checker pattern.")))), /*#__PURE__*/React.createElement("button", {
+  }, "Tiles alternate between Color 1 and Color 2 in a checker pattern.")))), /*#__PURE__*/React.createElement(Button, {
+    variant: "primary",
     onClick: handleGeneratePixelMap,
     disabled: pngBusy,
     style: {
       width: "100%",
-      background: pngBusy ? "#12122a" : "#1a2a3a",
-      border: "1px solid #2a4a6a",
-      borderRadius: 7,
-      color: "#6fafd0",
-      fontSize: 13,
-      fontWeight: 600,
-      padding: "10px 14px",
-      cursor: pngBusy ? "default" : "pointer"
+      justifyContent: "center",
+      padding: "9px 14px",
+      fontSize: 13
     }
   }, pngBusy ? "Generating…" : "Generate Pixel Map"), pngError && /*#__PURE__*/React.createElement("div", {
     style: {
       marginTop: 10,
-      color: "#cf6f6f",
+      color: "rgb(var(--c-red-rgb))",
       fontSize: 12,
       padding: "8px 12px",
-      background: "#1a0f0f",
+      background: "rgb(var(--c-red-rgb) / 0.08)",
       borderRadius: 6
     }
   }, pngError), pngResult && /*#__PURE__*/React.createElement("div", {
@@ -5034,11 +5536,11 @@ function WallCard(props) {
       width: "100%",
       display: "block",
       borderRadius: 6,
-      border: "1px solid #2a2a4a"
+      border: "1px solid var(--line)"
     }
   }), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#5555aa",
+      color: "var(--faint)",
       fontSize: 11,
       marginTop: 10
     }
@@ -5046,159 +5548,14 @@ function WallCard(props) {
     style: {
       marginTop: 10,
       padding: "10px 12px",
-      background: "#0f1a0f",
-      border: "1px solid #2a4a2a",
+      background: "rgb(var(--c-accent-rgb) / 0.06)",
+      border: "1px solid rgb(var(--c-accent-rgb) / 0.25)",
       borderRadius: 6,
-      color: "#6fcf6f",
+      color: "var(--dim)",
       fontSize: 12,
       textAlign: "center"
     }
-  }, "Right-click (desktop) or press-and-hold (mobile) the image above and choose \"Save Image As…\" — this saves the actual full-resolution file shown above, regardless of how large it displays on screen.")))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: activeTab === "r2" ? "block" : "none"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      background: "#0f1a0f",
-      border: "1px solid #2a4a2a",
-      borderRadius: 10,
-      padding: "18px 22px",
-      marginBottom: 0
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginBottom: 14
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#6fcf6f",
-      fontWeight: 700,
-      fontSize: 11,
-      letterSpacing: 2,
-      textTransform: "uppercase"
-    }
-  }, "Summary"), /*#__PURE__*/React.createElement("button", {
-    onClick: handleCopy,
-    style: {
-      background: copied ? "#2a4a2a" : "#1a2a1a",
-      border: "1px solid #2a4a2a",
-      borderRadius: 6,
-      color: copied ? "#6fcf6f" : "#5a8a5a",
-      fontSize: 11,
-      padding: "4px 12px",
-      cursor: "pointer"
-    }
-  }, copied ? "Copied" : "Copy")), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontFamily: "monospace",
-      fontSize: 13,
-      lineHeight: 2,
-      color: "#c8f0c8",
-      whiteSpace: "pre-wrap"
-    }
-  }, summaryText)), gearRows.length > 0 && /*#__PURE__*/React.createElement(Sect, {
-    title: "Suggested Gear List"
-  }, /*#__PURE__*/React.createElement("table", {
-    style: {
-      width: "100%",
-      borderCollapse: "collapse"
-    }
-  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
-    style: {
-      padding: "6px 8px 6px 0",
-      fontSize: 10,
-      fontWeight: 700,
-      letterSpacing: 1,
-      textTransform: "uppercase",
-      color: "#5555aa",
-      borderBottom: "1px solid #2a2a4a"
-    }
-  }, "Product ID"), /*#__PURE__*/React.createElement("td", {
-    style: {
-      padding: "6px 8px",
-      fontSize: 10,
-      fontWeight: 700,
-      letterSpacing: 1,
-      textTransform: "uppercase",
-      color: "#5555aa",
-      borderBottom: "1px solid #2a2a4a"
-    }
-  }, "Product Name"), /*#__PURE__*/React.createElement("td", {
-    style: {
-      padding: "6px 0 6px 8px",
-      fontSize: 10,
-      fontWeight: 700,
-      letterSpacing: 1,
-      textTransform: "uppercase",
-      color: "#5555aa",
-      borderBottom: "1px solid #2a2a4a",
-      textAlign: "right"
-    }
-  }, "Quantity"))), /*#__PURE__*/React.createElement("tbody", null, function () {
-    const cats = [["Active Tile", "Active Tiles"], ["Spare Tile", "Spare Tiles"], ["Structural Support", "Structural Support"]];
-    const out = [];
-    cats.forEach(function (pair) {
-      const cat = pair[0],
-        label = pair[1];
-      const items = gearRows.filter(function (r) {
-        return r.category === cat;
-      });
-      if (!items.length) return;
-      out.push(/*#__PURE__*/React.createElement("tr", {
-        key: "hdr-" + cat
-      }, /*#__PURE__*/React.createElement("td", {
-        colSpan: 3,
-        style: {
-          padding: "10px 0 4px",
-          fontSize: 11,
-          fontWeight: 700,
-          color: "#7c8cf8",
-          textTransform: "uppercase",
-          letterSpacing: 1
-        }
-      }, label)));
-      items.forEach(function (r, i) {
-        out.push(/*#__PURE__*/React.createElement("tr", {
-          key: cat + i
-        }, /*#__PURE__*/React.createElement("td", {
-          style: {
-            padding: "5px 8px 5px 0",
-            fontSize: 12,
-            color: "#8888aa",
-            borderBottom: "1px solid #1a1a3a",
-            fontFamily: "monospace"
-          }
-        }, r.id), /*#__PURE__*/React.createElement("td", {
-          style: {
-            padding: "5px 8px",
-            fontSize: 13,
-            color: "#c8c8e8",
-            borderBottom: "1px solid #1a1a3a"
-          }
-        }, r.name), /*#__PURE__*/React.createElement("td", {
-          style: {
-            padding: "5px 0 5px 8px",
-            fontSize: 13,
-            fontWeight: 700,
-            color: "#e8e8ff",
-            borderBottom: "1px solid #1a1a3a",
-            textAlign: "right"
-          }
-        }, r.qty.toLocaleString())));
-      });
-    });
-    return out;
-  }()))))), !ready && /*#__PURE__*/React.createElement("div", {
-    style: {
-      textAlign: "center",
-      color: "#3a3a6a",
-      fontSize: 13,
-      marginTop: 10
-    }
-  }, "Enter tile dimensions above to see this wall's specs"));
+  }, "Right-click (desktop) or press-and-hold (mobile) the image above and choose \"Save Image As…\" — this saves the actual full-resolution file shown above, regardless of how large it displays on screen."))))), !ready && !isInput && /*#__PURE__*/React.createElement(EmptyState, null, "Enter tile dimensions on the Data Input page to see this wall's specs."), !ready && isInput && /*#__PURE__*/React.createElement(EmptyState, null, "Enter tile dimensions above to see this wall's specs."));
 }
 
 // ── Top-level App: show-level info, wall list, freight rollup, save/load, report ──
@@ -5297,7 +5654,7 @@ function App() {
     if (!s) {
       s = document.createElement("style");
       s.id = "rpt-css";
-      s.textContent = "@media print{body *{visibility:hidden;}#rpt-overlay,#rpt-overlay *{visibility:visible;}#rpt-overlay{position:fixed;left:0;top:0;width:100%;background:white;}#rpt-controls{display:none!important;}@page{margin:0.6in;size:letter;}}";
+      s.textContent = "@media print{body *{visibility:hidden;}#rpt-overlay,#rpt-overlay *{visibility:visible;}.pb-app{display:none!important;}html,body,#root{height:auto!important;overflow:visible!important;}#rpt-overlay{position:static!important;height:auto!important;overflow:visible!important;width:100%;background:white;}#rpt-controls{display:none!important;}@page{margin:0.6in;size:letter;}}";
       document.head.appendChild(s);
     }
     setReportMode(mode);
@@ -5356,37 +5713,157 @@ function App() {
     reader.readAsText(file);
     e.target.value = "";
   }
-  const TABS = [{
-    id: "input",
-    label: "Data Input"
-  }, {
-    id: "r2",
-    label: "R2 Data"
-  }, {
-    id: "led",
-    label: "LED Data"
-  }, {
-    id: "pixelmap",
-    label: "Pixel Map(s)"
-  }, {
-    id: "freight",
-    label: "Freight"
-  }, {
-    id: "saveload",
-    label: "Save/Load"
-  }, {
-    id: "reports",
-    label: "Reports"
-  }];
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      minHeight: "100vh",
-      background: "#0f0f1a",
-      color: "#e8e8ff",
-      fontFamily: "'Inter',sans-serif",
-      padding: "32px 16px"
+  function pickLibraryTile(id, idx) {
+    updateWall(id, {
+      tIdx: idx,
+      suppMode: null,
+      selHdr: null
+    });
+  }
+  const PAGES = {
+    input: {
+      title: "Data Input",
+      desc: "Set up the show, then pick a tile and size for each wall."
+    },
+    r2: {
+      title: "R2 Data",
+      desc: "Inventory check, summary and suggested gear list for each wall."
+    },
+    led: {
+      title: "LED Data",
+      desc: "Size, resolution, weight, power, shipping and freight for each wall."
+    },
+    pixelmap: {
+      title: "Pixel Map(s)",
+      desc: "Generate a full-resolution pixel map PNG for each wall."
+    },
+    freight: {
+      title: "Freight",
+      desc: "Combined cases and trailer space across every wall in the show."
+    },
+    tiles: {
+      title: "Tile Library",
+      desc: "Browse every tile in the catalog. Click a row to use it on a wall."
     }
-  }, showReport && /*#__PURE__*/React.createElement(ReportOverlay, {
+  };
+  const page = PAGES[activeTab] || PAGES.input;
+
+  // Sidebar badge summarizes the support mode across all walls (walls with none chosen are ignored).
+  const modes = [];
+  walls.forEach(function (w) {
+    if (w.suppMode && modes.indexOf(w.suppMode) < 0) modes.push(w.suppMode);
+  });
+  const supportBadge = modes.length === 0 ? null : modes.length > 1 ? "Mixed" : modes[0] === "flown" ? "Flown" : "Ground";
+  const totalTiles = validEntries.reduce(function (n, e) {
+    return n + e.calc.fullTiles + (e.calc.showHalf ? e.calc.halfTiles : 0);
+  }, 0);
+  const sidebar = {
+    brand: {
+      name: "LED Wall Calc",
+      logo: /*#__PURE__*/React.createElement("div", {
+        style: {
+          width: 20,
+          height: 20,
+          borderRadius: 5,
+          background: "var(--c-brand)",
+          color: "#000",
+          display: "grid",
+          placeItems: "center",
+          fontSize: 11,
+          fontWeight: 800,
+          flexShrink: 0
+        }
+      }, "L")
+    },
+    project: {
+      title: showName && showName.trim() ? showName.trim() : "Untitled show",
+      subtitle: walls.length + " wall" + (walls.length !== 1 ? "s" : "") + (totalTiles > 0 ? " · " + totalTiles.toLocaleString() + " tiles" : ""),
+      onClick: function () {
+        setActiveTab("input");
+      },
+      arrow: false
+    },
+    badge: supportBadge,
+    sections: [{
+      id: "calc",
+      label: "Calculator",
+      defaultOpen: true,
+      items: [{
+        id: "input",
+        label: "Data Input",
+        icon: ICONS.input
+      }, {
+        id: "r2",
+        label: "R2 Data",
+        icon: ICONS.list
+      }, {
+        id: "led",
+        label: "LED Data",
+        icon: ICONS.wall
+      }, {
+        id: "pixelmap",
+        label: "Pixel Map(s)",
+        icon: ICONS.grid
+      }]
+    }, {
+      id: "show",
+      label: "Show",
+      defaultOpen: true,
+      items: [{
+        id: "freight",
+        label: "Freight",
+        icon: ICONS.truck
+      }]
+    }, {
+      id: "library",
+      label: "Library",
+      defaultOpen: true,
+      items: [{
+        id: "tiles",
+        label: "Tile Library",
+        icon: ICONS.tiles
+      }]
+    }],
+    activeId: activeTab,
+    onNavigate: setActiveTab,
+    actions: [{
+      id: "save",
+      label: "Save Project",
+      icon: ICONS.save,
+      onClick: handleSaveProject,
+      title: "Download every wall, show info and trailer config as a .json file"
+    }, {
+      id: "load",
+      label: "Load Project",
+      icon: ICONS.load,
+      onClick: handleLoadClick,
+      title: "Open a project .json saved from this calculator"
+    }, {
+      id: "client",
+      label: "Client Report",
+      icon: ICONS.report,
+      onClick: function () {
+        handleShowReport("client");
+      },
+      title: "Specs and shipping only"
+    }, {
+      id: "internal",
+      label: "Internal Report",
+      icon: ICONS.report,
+      onClick: function () {
+        handleShowReport("internal");
+      },
+      title: "Adds freight, bracket counts, SOCA power breakdown and structural hardware"
+    }],
+    footer: /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 10,
+        color: "var(--c-faint)",
+        padding: "6px 4px 0"
+      }
+    }, "v2.1")
+  };
+  return /*#__PURE__*/React.createElement(React.Fragment, null, showReport && /*#__PURE__*/React.createElement(ReportOverlay, {
     walls: validEntries,
     showName: showName,
     showInfo: showInfo,
@@ -5396,142 +5873,50 @@ function App() {
     freight: freight,
     onClose: function () {
       setShowReport(false);
+      var rc = document.getElementById("rpt-css");
+      if (rc && rc.parentNode) rc.parentNode.removeChild(rc);
     }
-  }), /*#__PURE__*/React.createElement("div", {
-    style: {
-      maxWidth: 1180,
-      width: "100%",
-      margin: "0 auto",
-      boxSizing: "border-box"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      marginBottom: 28,
-      textAlign: "center"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 22,
-      fontWeight: 800,
-      letterSpacing: 1,
-      color: "#fff"
-    }
-  }, "LED Wall Calculator"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#5555aa",
-      fontSize: 12,
-      marginTop: 4
-    }
-  }, "Configure every wall in the show - get full specs instantly"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#3a3a6a",
-      fontSize: 11,
-      marginTop: 3
-    }
-  }, "v2.1")), /*#__PURE__*/React.createElement("div", {
-    className: "app-shell",
-    style: {
-      display: "flex",
-      gap: 20,
-      alignItems: "flex-start"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "app-sidebar",
-    style: {
-      width: 180,
-      flexShrink: 0,
-      position: "sticky",
-      top: 20,
-      display: "flex",
-      flexDirection: "column",
-      gap: 6
-    }
-  }, TABS.map(function (t) {
-    const sel = activeTab === t.id;
-    return /*#__PURE__*/React.createElement("button", {
-      key: t.id,
-      onClick: function () {
-        setActiveTab(t.id);
-      },
-      style: {
-        textAlign: "left",
-        background: sel ? "#1a1a38" : "transparent",
-        border: "1px solid " + (sel ? "#3a3a6a" : "transparent"),
-        borderRadius: 8,
-        color: sel ? "#e8e8ff" : "#8888aa",
-        fontSize: 13,
-        fontWeight: sel ? 700 : 500,
-        padding: "10px 14px",
-        cursor: "pointer"
-      }
-    }, t.label);
-  })), /*#__PURE__*/React.createElement("div", {
-    className: "app-content",
-    style: {
-      flex: 1,
-      minWidth: 0
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: activeTab === "input" ? "block" : "none"
-    }
-  }, /*#__PURE__*/React.createElement(Sect, {
+  }), /*#__PURE__*/React.createElement(AppShell, {
+    sidebar: sidebar
+  }, /*#__PURE__*/React.createElement(PageHeader, {
+    title: page.title,
+    description: page.desc,
+    actions: activeTab === "input" ? /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      onClick: addWall
+    }, "+ Add wall") : null
+  }), activeTab === "input" && /*#__PURE__*/React.createElement(Panel, {
     title: "Show Info"
   }, /*#__PURE__*/React.createElement("div", {
+    className: "pb-grid",
     style: {
-      marginBottom: 12
+      gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))"
     }
-  }, /*#__PURE__*/React.createElement("label", {
-    style: {
-      color: "#8888aa",
-      fontSize: 12,
-      display: "block",
-      marginBottom: 6
-    }
-  }, "Show Name"), /*#__PURE__*/React.createElement("input", {
+  }, /*#__PURE__*/React.createElement(Field, {
+    label: "Show name",
+    htmlFor: "show-name"
+  }, /*#__PURE__*/React.createElement(Input, {
+    id: "show-name",
     type: "text",
     value: showName,
     onChange: function (e) {
       setShowName(e.target.value);
     },
-    placeholder: "e.g. Acme Corp Product Launch",
-    style: {
-      width: "100%",
-      boxSizing: "border-box",
-      background: "#0f0f2a",
-      border: "1px solid #2a2a4a",
-      borderRadius: 7,
-      color: "#e8e8ff",
-      padding: "10px 12px",
-      fontSize: 14,
-      outline: "none"
-    }
-  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    style: {
-      color: "#8888aa",
-      fontSize: 12,
-      display: "block",
-      marginBottom: 6
-    }
-  }, "Venue / Dates / Notes"), /*#__PURE__*/React.createElement("textarea", {
+    placeholder: "e.g. Acme Corp Product Launch"
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Venue / dates / notes",
+    htmlFor: "show-info"
+  }, /*#__PURE__*/React.createElement("textarea", {
+    id: "show-info",
+    className: "pb-input",
+    rows: 2,
     value: showInfo,
     onChange: function (e) {
       setShowInfo(e.target.value);
     },
-    rows: 2,
     placeholder: "Venue, dates, notes...",
     style: {
-      width: "100%",
-      boxSizing: "border-box",
-      background: "#0f0f2a",
-      border: "1px solid #2a2a4a",
-      borderRadius: 7,
-      color: "#e8e8ff",
-      padding: "10px 12px",
-      fontSize: 13,
-      outline: "none",
-      resize: "vertical",
-      fontFamily: "inherit"
+      resize: "vertical"
     }
   })))), walls.map(function (w, i) {
     return /*#__PURE__*/React.createElement(WallCard, {
@@ -5552,177 +5937,59 @@ function App() {
       groupedTiles: groupedTiles,
       activeTab: activeTab
     });
-  }), activeTab === "input" && /*#__PURE__*/React.createElement("button", {
+  }), activeTab === "input" && /*#__PURE__*/React.createElement(Button, {
     onClick: addWall,
     style: {
       width: "100%",
-      background: "transparent",
-      border: "1px dashed #3a3a6a",
-      color: "#7c8cf8",
-      padding: 14,
-      borderRadius: 10,
-      fontSize: 14,
-      fontWeight: 700,
-      cursor: "pointer",
-      marginBottom: 24
+      justifyContent: "center",
+      borderStyle: "dashed",
+      padding: "12px 14px",
+      marginBottom: 18
     }
-  }, "+ Add Wall"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: activeTab === "freight" ? "block" : "none"
-    }
-  }, freight.rows.length > 0 ? /*#__PURE__*/React.createElement(Sect, {
-    title: "Freight & Cases — All Walls"
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#5555aa",
-      fontSize: 11,
-      marginBottom: 14
-    }
-  }, "Trailer specs (editable):"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "grid",
-      gridTemplateColumns: "1fr 1fr 1fr 1fr",
-      gap: 10,
-      marginBottom: 16
-    }
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    style: {
-      color: "#8888aa",
-      fontSize: 11,
-      display: "block",
-      marginBottom: 4
-    }
-  }, "Length (ft)"), /*#__PURE__*/React.createElement("input", {
-    type: "number",
-    step: "0.1",
-    value: trailer.lengthFt,
-    onChange: function (e) {
-      setTrailer(Object.assign({}, trailer, {
-        lengthFt: parseFloat(e.target.value) || 0
-      }));
+  }, "+ Add wall"), activeTab === "tiles" && /*#__PURE__*/React.createElement(TileLibrary, {
+    walls: walls,
+    groupedTiles: groupedTiles,
+    envFilter: envFilter,
+    onEnvFilterChange: function (e) {
+      setEnvFilter(e.target.value);
     },
+    onPick: pickLibraryTile
+  }), activeTab === "freight" && (freight.rows.length > 0 ? /*#__PURE__*/React.createElement("div", null, freight.missing.length > 0 && /*#__PURE__*/React.createElement(Callout, {
+    tone: "warn"
+  }, "⚠ No case dimensions/packing data for: ", /*#__PURE__*/React.createElement("b", null, freight.missing.join(", ")), ". Their tile and case counts above are correct, but they're ", /*#__PURE__*/React.createElement("b", null, "excluded"), " from the trailer length, weight, and trailer-count numbers below — so those totals only reflect the other products."), /*#__PURE__*/React.createElement(StatGrid, null, /*#__PURE__*/React.createElement(StatTile, {
+    label: "Total cases",
+    value: freight.totalCases
+  }), freight.totalWeight > 0 && /*#__PURE__*/React.createElement(StatTile, {
+    label: "Total weight",
+    value: freight.totalWeight.toLocaleString() + " lbs"
+  }), /*#__PURE__*/React.createElement(StatTile, {
+    label: "Trailer length",
+    value: formatFeetInches(freight.totalFeet),
+    sub: trailer.lengthFt ? (freight.totalFeet / trailer.lengthFt * 100).toFixed(0) + "% of one trailer" : "n/a"
+  }), /*#__PURE__*/React.createElement(StatTile, {
+    label: "Trailers needed",
+    value: freight.trailersNeeded,
+    sub: freight.weightIsBinding ? "weight-limited" : null,
+    tone: freight.trailersNeeded > 1 ? "error" : "ok"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "pb-split",
     style: {
-      width: "100%",
-      boxSizing: "border-box",
-      background: "#0f0f2a",
-      border: "1px solid #2a2a4a",
-      borderRadius: 6,
-      color: "#e8e8ff",
-      padding: "8px 8px",
-      fontSize: 13,
-      outline: "none"
+      alignItems: "start"
     }
-  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    style: {
-      color: "#8888aa",
-      fontSize: 11,
-      display: "block",
-      marginBottom: 4
-    }
-  }, "Width (in)"), /*#__PURE__*/React.createElement("input", {
-    type: "number",
-    value: trailer.widthIn,
-    onChange: function (e) {
-      setTrailer(Object.assign({}, trailer, {
-        widthIn: parseFloat(e.target.value) || 0
-      }));
-    },
-    style: {
-      width: "100%",
-      boxSizing: "border-box",
-      background: "#0f0f2a",
-      border: "1px solid #2a2a4a",
-      borderRadius: 6,
-      color: "#e8e8ff",
-      padding: "8px 8px",
-      fontSize: 13,
-      outline: "none"
-    }
-  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    style: {
-      color: "#8888aa",
-      fontSize: 11,
-      display: "block",
-      marginBottom: 4
-    }
-  }, "Height (in)"), /*#__PURE__*/React.createElement("input", {
-    type: "number",
-    value: trailer.heightIn,
-    onChange: function (e) {
-      setTrailer(Object.assign({}, trailer, {
-        heightIn: parseFloat(e.target.value) || 0
-      }));
-    },
-    style: {
-      width: "100%",
-      boxSizing: "border-box",
-      background: "#0f0f2a",
-      border: "1px solid #2a2a4a",
-      borderRadius: 6,
-      color: "#e8e8ff",
-      padding: "8px 8px",
-      fontSize: 13,
-      outline: "none"
-    }
-  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    style: {
-      color: "#8888aa",
-      fontSize: 11,
-      display: "block",
-      marginBottom: 4
-    }
-  }, "Max Payload (lb)"), /*#__PURE__*/React.createElement("input", {
-    type: "number",
-    step: "100",
-    value: trailer.maxPayloadLbs,
-    onChange: function (e) {
-      setTrailer(Object.assign({}, trailer, {
-        maxPayloadLbs: parseFloat(e.target.value) || 0
-      }));
-    },
-    style: {
-      width: "100%",
-      boxSizing: "border-box",
-      background: "#0f0f2a",
-      border: "1px solid #2a2a4a",
-      borderRadius: 6,
-      color: "#e8e8ff",
-      padding: "8px 8px",
-      fontSize: 13,
-      outline: "none"
-    }
-  }))), freight.missing.length > 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#cf9f3a",
-      fontSize: 12,
-      padding: "10px 12px",
-      background: "#1a1a10",
-      border: "1px solid #4a4020",
-      borderRadius: 6,
-      marginBottom: 14
-    }
-  }, "⚠ No case dimensions/packing data for: ", /*#__PURE__*/React.createElement("b", null, freight.missing.join(", ")), ". Their tile and case counts above are correct, but they're ", /*#__PURE__*/React.createElement("b", null, "excluded"), " from the trailer length, weight, and trailer-count numbers below — so those totals only reflect the other products."), freight.rows.map(function (r, i) {
+  }, /*#__PURE__*/React.createElement(Panel, {
+    title: "Cases by product"
+  }, freight.rows.map(function (r, i) {
     return /*#__PURE__*/React.createElement(Row, {
       key: i,
       label: r.label,
       value: r.count + " cases",
       sub: r.trailerSpace ? formatFeetInches(r.trailerSpace.feet) : "no case data"
     });
-  }), /*#__PURE__*/React.createElement(Div, null), /*#__PURE__*/React.createElement(Row, {
-    label: "Total Cases",
-    value: freight.totalCases
-  }), freight.totalWeight > 0 && /*#__PURE__*/React.createElement(Row, {
-    label: "Total Weight",
-    value: freight.totalWeight.toLocaleString() + " lbs"
-  }), /*#__PURE__*/React.createElement(Row, {
-    label: "Total Trailer Length",
-    value: formatFeetInches(freight.totalFeet),
-    sub: trailer.lengthFt ? (freight.totalFeet / trailer.lengthFt * 100).toFixed(0) + "% of one trailer" : "n/a"
   }), /*#__PURE__*/React.createElement("div", {
     style: {
-      marginTop: 10,
-      marginBottom: 10,
-      background: "#0f0f2a",
+      marginTop: 14,
+      background: "var(--bg)",
+      border: "1px solid var(--line)",
       borderRadius: 6,
       height: 10,
       overflow: "hidden"
@@ -5731,78 +5998,67 @@ function App() {
     style: {
       height: "100%",
       width: Math.min(100, trailer.lengthFt ? freight.totalFeet / trailer.lengthFt * 100 : 0) + "%",
-      background: freight.trailersNeeded > 1 ? "#cf6f6f" : "#6fcf6f",
+      background: freight.trailersNeeded > 1 ? "rgb(var(--c-red-rgb))" : "rgb(var(--c-green-rgb))",
       transition: "width 0.3s"
     }
-  })), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginTop: 14,
-      paddingTop: 14,
-      borderTop: "1px solid #2a2a4a"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      color: "#8888aa",
-      fontSize: 12,
-      fontWeight: 700,
-      textTransform: "uppercase",
-      letterSpacing: 1
-    }
-  }, "Trailers Needed"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontWeight: 800,
-      fontSize: 18,
-      color: freight.trailersNeeded > 1 ? "#cf6f6f" : "#6fcf6f"
-    }
-  }, freight.trailersNeeded, freight.weightIsBinding ? " (weight-limited)" : ""))) : /*#__PURE__*/React.createElement("div", {
-    style: {
-      textAlign: "center",
-      color: "#3a3a6a",
-      fontSize: 13,
-      marginTop: 10
-    }
-  }, "Enter tile dimensions and case-compatible products on the Data Input tab to see freight totals here.")), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: activeTab === "saveload" ? "block" : "none"
-    }
-  }, /*#__PURE__*/React.createElement(Sect, {
-    title: "Save / Load Project"
+  }))), /*#__PURE__*/React.createElement(Panel, {
+    title: "Trailer specs (editable)"
   }, /*#__PURE__*/React.createElement("div", {
+    className: "pb-grid",
     style: {
-      display: "flex",
-      gap: 10,
-      flexWrap: "wrap"
+      gridTemplateColumns: "repeat(auto-fit,minmax(120px,1fr))"
     }
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: handleSaveProject,
-    style: {
-      flex: 1,
-      background: "#1a2a1a",
-      border: "1px solid #2a4a2a",
-      borderRadius: 7,
-      color: "#6fcf6f",
-      fontSize: 13,
-      fontWeight: 600,
-      padding: "10px 14px",
-      cursor: "pointer"
+  }, /*#__PURE__*/React.createElement(Field, {
+    label: "Length (ft)",
+    htmlFor: "tr-len"
+  }, /*#__PURE__*/React.createElement(Input, {
+    id: "tr-len",
+    type: "number",
+    step: "0.1",
+    value: trailer.lengthFt,
+    onChange: function (e) {
+      setTrailer(Object.assign({}, trailer, {
+        lengthFt: parseFloat(e.target.value) || 0
+      }));
     }
-  }, "Save Project (.json)"), /*#__PURE__*/React.createElement("button", {
-    onClick: handleLoadClick,
-    style: {
-      flex: 1,
-      background: "#1a2a3a",
-      border: "1px solid #2a4a6a",
-      borderRadius: 7,
-      color: "#6fafd0",
-      fontSize: 13,
-      fontWeight: 600,
-      padding: "10px 14px",
-      cursor: "pointer"
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Width (in)",
+    htmlFor: "tr-wid"
+  }, /*#__PURE__*/React.createElement(Input, {
+    id: "tr-wid",
+    type: "number",
+    value: trailer.widthIn,
+    onChange: function (e) {
+      setTrailer(Object.assign({}, trailer, {
+        widthIn: parseFloat(e.target.value) || 0
+      }));
     }
-  }, "Load Project (.json)"), /*#__PURE__*/React.createElement("input", {
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Height (in)",
+    htmlFor: "tr-hgt"
+  }, /*#__PURE__*/React.createElement(Input, {
+    id: "tr-hgt",
+    type: "number",
+    value: trailer.heightIn,
+    onChange: function (e) {
+      setTrailer(Object.assign({}, trailer, {
+        heightIn: parseFloat(e.target.value) || 0
+      }));
+    }
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Max payload (lb)",
+    htmlFor: "tr-pay"
+  }, /*#__PURE__*/React.createElement(Input, {
+    id: "tr-pay",
+    type: "number",
+    step: "100",
+    value: trailer.maxPayloadLbs,
+    onChange: function (e) {
+      setTrailer(Object.assign({}, trailer, {
+        maxPayloadLbs: parseFloat(e.target.value) || 0
+      }));
+    }
+  })))))) : /*#__PURE__*/React.createElement(EmptyState, null, "Enter tile dimensions and case-compatible products on the Data Input page to see freight totals here.")), /*#__PURE__*/React.createElement("input", {
     ref: fileInputRef,
     type: "file",
     accept: ".json",
@@ -5810,60 +6066,7 @@ function App() {
       display: "none"
     },
     onChange: handleLoadFile
-  })), /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#5555aa",
-      fontSize: 11,
-      marginTop: 10
-    }
-  }, "Saves every wall, show info, and trailer config to a file you can reopen later or share with a teammate."))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: activeTab === "reports" ? "block" : "none"
-    }
-  }, /*#__PURE__*/React.createElement(Sect, {
-    title: "Reports"
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#5555aa",
-      fontSize: 12,
-      marginBottom: 14
-    }
-  }, "Client reports show specs and shipping only. Internal reports add freight, bracket counts, SOCA power breakdown, and structural hardware."), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      gap: 10
-    }
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: function () {
-      handleShowReport("client");
-    },
-    style: {
-      flex: 1,
-      background: "#1a2a3a",
-      border: "1px solid #2a4a6a",
-      borderRadius: 8,
-      color: "#6fafd0",
-      fontSize: 13,
-      fontWeight: 700,
-      padding: "12px 14px",
-      cursor: "pointer"
-    }
-  }, "View Client Report"), /*#__PURE__*/React.createElement("button", {
-    onClick: function () {
-      handleShowReport("internal");
-    },
-    style: {
-      flex: 1,
-      background: "#1a1a38",
-      border: "1px solid #3a3a6a",
-      borderRadius: 8,
-      color: "#a0a0f8",
-      fontSize: 13,
-      fontWeight: 700,
-      padding: "12px 14px",
-      cursor: "pointer"
-    }
-  }, "View Internal Report"))))))));
+  })));
 }
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(/*#__PURE__*/React.createElement(App, null));
