@@ -1,0 +1,5872 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>LED Wall Calculator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+  :root{
+    --bg:#0f0f1a;
+    --panel:#1a1a2e;
+    --panel-border:#2a2a4a;
+    --field:#0f0f2a;
+    --text:#e8e8ff;
+    --muted:#8888aa;
+    --dim:#5555aa;
+    --accent:#7c8cf8;
+    --accent-dim:#3a3a6a;
+    --good:#6fcf6f;
+    --bad:#cf6f6f;
+    --warn:#f0b429;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+  }
+  #root{min-height:100vh;}
+  input:focus,select:focus,button:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  ::-webkit-scrollbar{height:8px;width:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--panel-border);border-radius:4px;}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;}}
+  @media (max-width: 760px){
+    .app-shell{flex-direction:column!important;}
+    .app-sidebar{width:100%!important;position:static!important;flex-direction:row!important;overflow-x:auto;gap:8px!important;padding-bottom:6px;}
+    .app-sidebar button{flex-shrink:0;white-space:nowrap;}
+  }
+</style>
+
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+
+<script>
+const {
+  useState,
+  useEffect,
+  useRef
+} = React;
+const TILES = [
+// ── Knowledge-base tiles (CTUS KB, extracted 2026-09-18) ────────────────────────────
+{
+  Tile: "Absen AX PRO 1.2mm",
+  Manufacturer: "Absen",
+  Series: "AX PRO",
+  PitchMm: 1.2,
+  TileClass: "STANDARD",
+  PairKey: "AXP",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 610,
+  Metric_Tall: 343,
+  Px_Wide: 480,
+  Px_Tall: 270,
+  US_Weight: 20.28,
+  Metric_Weight: 9.2,
+  A_3PH: 0.51,
+  A_1PH: 0.89,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: 10,
+  MaxHang: 19,
+  MaxStackNote: null,
+  CtnaInventory: 256,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/ax-pro-1-2mm-ax/",
+  KbId: "AXP1.2MM"
+}, {
+  Tile: "LEDskin 2.5mm MKII beMatrix (Hyundai owned)",
+  Manufacturer: "BeMatrix",
+  Series: "LEDskin MKII",
+  PitchMm: 2.5,
+  TileClass: "STANDARD",
+  PairKey: "LEDSKIN",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1200,
+  Metric_Wide: 496,
+  Metric_Tall: 496,
+  Px_Wide: 192,
+  Px_Tall: 192,
+  US_Weight: 16.09,
+  Metric_Weight: 7.3,
+  A_3PH: 0.27,
+  A_1PH: 0.47,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: 10,
+  MaxHang: 17,
+  MaxStackNote: null,
+  CtnaInventory: 453,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/bematrix-ledskin-2-5mm-hmg/",
+  KbId: "LEDSKIN2.5MM.HMG"
+}, {
+  Tile: "InfiLED AR 3.9mm FULL",
+  Manufacturer: "InfiLED",
+  Series: "AR",
+  PitchMm: 3.9,
+  TileClass: "FULL",
+  PairKey: "AR3",
+  Environment: "INDOOR/OUTDOOR",
+  IP: "IP65",
+  Nits: 4000,
+  Metric_Wide: 500,
+  Metric_Tall: 1000,
+  Px_Wide: 128,
+  Px_Tall: 256,
+  US_Weight: 27.56,
+  Metric_Weight: 12.5,
+  A_3PH: 1.0,
+  A_1PH: 1.73,
+  V1: 208,
+  Tiles_Per_Box: 6,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: 490,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/ar-3-9mm-ar3-svp/",
+  KbId: "AR3FULL"
+}, {
+  Tile: "InfiLED AR 3.9mm HALF",
+  Manufacturer: "InfiLED",
+  Series: "AR",
+  PitchMm: 3.9,
+  TileClass: "HALF",
+  PairKey: "AR3",
+  Environment: "INDOOR/OUTDOOR",
+  IP: "IP65",
+  Nits: 4000,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 128,
+  Px_Tall: 128,
+  US_Weight: 17.64,
+  Metric_Weight: 8.0,
+  A_3PH: 0.52,
+  A_1PH: 0.9,
+  V1: 208,
+  Tiles_Per_Box: 10,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: 70,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/ar-3-9mm-ar3-svp/",
+  KbId: "AR3HALF"
+}, {
+  Tile: "InfiLED DF5 5.9mm",
+  Manufacturer: "InfiLED",
+  Series: "DF5",
+  PitchMm: 5.9,
+  TileClass: "STANDARD",
+  PairKey: "DF5",
+  Environment: "OUTDOOR RATED",
+  IP: null,
+  Nits: null,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 84,
+  Px_Tall: 84,
+  US_Weight: 35.27,
+  Metric_Weight: 16.0,
+  A_3PH: 0.83,
+  A_1PH: 1.44,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: 2022,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/infiled-df5-5-9mm-df5/",
+  KbId: "DF5"
+}, {
+  Tile: "InfiLED ER 4.63mm FULL",
+  Manufacturer: "InfiLED",
+  Series: "ER",
+  PitchMm: 4.63,
+  TileClass: "FULL",
+  PairKey: "ER4",
+  Environment: "INDOOR/OUTDOOR",
+  IP: "IP54",
+  Nits: 5000,
+  Metric_Wide: 500,
+  Metric_Tall: 1000,
+  Px_Wide: 108,
+  Px_Tall: 216,
+  US_Weight: 26.46,
+  Metric_Weight: 12.0,
+  A_3PH: 0.92,
+  A_1PH: 1.59,
+  V1: 208,
+  Tiles_Per_Box: 6,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: 203,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/er-4-6mm-er4-svp/",
+  KbId: "ER4FULL"
+}, {
+  Tile: "InfiLED ER 4.63mm HALF",
+  Manufacturer: "InfiLED",
+  Series: "ER",
+  PitchMm: 4.63,
+  TileClass: "HALF",
+  PairKey: "ER4",
+  Environment: "INDOOR/OUTDOOR",
+  IP: "IP54",
+  Nits: 5000,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 108,
+  Px_Tall: 108,
+  US_Weight: 16.09,
+  Metric_Weight: 7.3,
+  A_3PH: 0.46,
+  A_1PH: 0.8,
+  V1: 208,
+  Tiles_Per_Box: 10,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: 60,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/er-4-6mm-er4-svp/",
+  KbId: "ER4HALF"
+}, {
+  Tile: "InfiLED OREZ 2.6mm",
+  Manufacturer: "InfiLED",
+  Series: "Orez",
+  PitchMm: 2.6,
+  TileClass: "STANDARD",
+  PairKey: "OREZ2",
+  Environment: "INDOOR/OUTDOOR",
+  IP: "IP65",
+  Nits: 4500,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 192,
+  Px_Tall: 192,
+  US_Weight: 16.76,
+  Metric_Weight: 7.6,
+  A_3PH: 0.58,
+  A_1PH: 1.01,
+  V1: 208,
+  Tiles_Per_Box: 10,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: 200,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/orez-2-6mm-orez2-svp/",
+  KbId: "OREZ2"
+}, {
+  Tile: "ROE Black Marble 4.76mm Matte Floor",
+  Manufacturer: "ROE",
+  Series: "Black Marble",
+  PitchMm: 4.76,
+  TileClass: "STANDARD",
+  PairKey: "BM4",
+  Environment: "OUTDOOR RATED",
+  IP: null,
+  Nits: 2000,
+  Metric_Wide: 609.6,
+  Metric_Tall: 609.6,
+  Px_Wide: 128,
+  Px_Tall: 128,
+  US_Weight: 48.5,
+  Metric_Weight: 22.0,
+  A_3PH: 0.78,
+  A_1PH: 1.35,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: 356,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/black-marble-4-76mm/",
+  KbId: "BM4MATTE"
+}, {
+  Tile: "ROE 3.4 Black Onyx LED Tile V2",
+  Manufacturer: "ROE",
+  Series: "Black Onyx",
+  PitchMm: 3.4,
+  TileClass: "STANDARD",
+  PairKey: "BO3",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 144,
+  Px_Tall: 144,
+  US_Weight: 20.61,
+  Metric_Weight: 9.35,
+  A_3PH: 0.39,
+  A_1PH: 0.67,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: 12,
+  MaxHang: 20,
+  MaxStackNote: null,
+  CtnaInventory: 2294,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/black-onyx-3-4mm-version-2-bo3v2/",
+  KbId: "ONYX3.4MMV2"
+}, {
+  Tile: "ROE 2.8 Black Pearl LED Tile V1 (Green)",
+  Manufacturer: "ROE",
+  Series: "Black Pearl",
+  PitchMm: 2.8,
+  TileClass: "STANDARD",
+  PairKey: "BP2",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 176,
+  Px_Tall: 176,
+  US_Weight: 20.61,
+  Metric_Weight: 9.35,
+  A_3PH: 0.45,
+  A_1PH: 0.77,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: 12,
+  MaxHang: 20,
+  MaxStackNote: null,
+  CtnaInventory: 1991,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/black-pearl-2-8mm-bpv1-bpv2/",
+  KbId: "PEARL2.8MM"
+}, {
+  Tile: "ROE 2.8 Black Pearl LED Tile V2 (Purple)",
+  Manufacturer: "ROE",
+  Series: "Black Pearl",
+  PitchMm: 2.8,
+  TileClass: "STANDARD",
+  PairKey: "BP2",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 176,
+  Px_Tall: 176,
+  US_Weight: 20.61,
+  Metric_Weight: 9.35,
+  A_3PH: 0.53,
+  A_1PH: 0.91,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: 12,
+  MaxHang: 20,
+  MaxStackNote: null,
+  CtnaInventory: 1999,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/black-pearl-2-8mm-bpv1-bpv2/",
+  KbId: "PEARL2.8MMV2"
+}, {
+  Tile: "ROE 2.8 Black Pearl LED Tile V2 Curving",
+  Manufacturer: "ROE",
+  Series: "Black Pearl",
+  PitchMm: 2.8,
+  TileClass: "STANDARD_CURVING",
+  PairKey: "BP2",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 176,
+  Px_Tall: 176,
+  US_Weight: 20.61,
+  Metric_Weight: 9.35,
+  A_3PH: 0.52,
+  A_1PH: 0.89,
+  V1: 208,
+  Tiles_Per_Box: 12,
+  MaxStack: 12,
+  MaxHang: 20,
+  MaxStackNote: null,
+  CtnaInventory: 300,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/black-pearl-2-8mm-bpv1-bpv2/",
+  KbId: "PEARL2.8MMV2C"
+}, {
+  Tile: "SV-2 Brompton ROE Black Pearl 2.8mm V1 B1",
+  Manufacturer: "ROE",
+  Series: "Black Pearl (SVP)",
+  PitchMm: 2.8,
+  TileClass: "STANDARD",
+  PairKey: "BP2",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 176,
+  Px_Tall: 176,
+  US_Weight: 20.61,
+  Metric_Weight: 9.35,
+  A_3PH: 0.44,
+  A_1PH: 0.77,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: 12,
+  MaxHang: 20,
+  MaxStackNote: null,
+  CtnaInventory: 709,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/black-pearl-2-8mm-v2-bp2v1b1-bp2v2b2-svp/",
+  KbId: "SVPR15054"
+}, {
+  Tile: "SV-2 Brompton ROE Black Pearl 2.8mm V1 B2",
+  Manufacturer: "ROE",
+  Series: "Black Pearl (SVP)",
+  PitchMm: 2.8,
+  TileClass: "STANDARD",
+  PairKey: "BP2",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 176,
+  Px_Tall: 176,
+  US_Weight: 20.61,
+  Metric_Weight: 9.35,
+  A_3PH: 0.44,
+  A_1PH: 0.77,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: 12,
+  MaxHang: 20,
+  MaxStackNote: null,
+  CtnaInventory: 617,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/black-pearl-2-8mm-v2-bp2v1b1-bp2v2b2-svp/",
+  KbId: "SVPR15430"
+}, {
+  Tile: "BP2V2 Megapixel ROE Black Pearl 2.8mm V2 (SVP)",
+  Manufacturer: "ROE",
+  Series: "Black Pearl (SVP)",
+  PitchMm: 2.8,
+  TileClass: "STANDARD",
+  PairKey: "BP2",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 176,
+  Px_Tall: 176,
+  US_Weight: 20.61,
+  Metric_Weight: 9.35,
+  A_3PH: 0.53,
+  A_1PH: 0.91,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: 12,
+  MaxHang: 20,
+  MaxStackNote: null,
+  CtnaInventory: 2778,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/black-pearl-2-8mm-v2-bp2v1b1-bp2v2b2-svp/",
+  KbId: "SVPR15437"
+}, {
+  Tile: "ROE Black Quartz 3.9mm FULL",
+  Manufacturer: "ROE",
+  Series: "Black Quartz",
+  PitchMm: 3.9,
+  TileClass: "FULL",
+  PairKey: "BQ3",
+  Environment: "OUTDOOR",
+  IP: "IP65",
+  Nits: 5000,
+  Metric_Wide: 500,
+  Metric_Tall: 1000,
+  Px_Wide: 128,
+  Px_Tall: 256,
+  US_Weight: 44.09,
+  Metric_Weight: 20.0,
+  A_3PH: 1.33,
+  A_1PH: 2.31,
+  V1: 208,
+  Tiles_Per_Box: 12,
+  MaxStack: 6,
+  MaxHang: 18,
+  MaxStackNote: null,
+  CtnaInventory: 450,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/black-quartz-3-9mm/",
+  KbId: "BQ3FULL"
+}, {
+  Tile: "ROE Black Quartz 3.9mm HALF",
+  Manufacturer: "ROE",
+  Series: "Black Quartz",
+  PitchMm: 3.9,
+  TileClass: "HALF",
+  PairKey: "BQ3",
+  Environment: "OUTDOOR",
+  IP: "IP65",
+  Nits: 5000,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 128,
+  Px_Tall: 128,
+  US_Weight: 21.61,
+  Metric_Weight: 9.8,
+  A_3PH: 0.53,
+  A_1PH: 0.91,
+  V1: 208,
+  Tiles_Per_Box: 24,
+  MaxStack: 12,
+  MaxHang: 32,
+  MaxStackNote: null,
+  CtnaInventory: 200,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/black-quartz-3-9mm/",
+  KbId: "BQ3HALF"
+}, {
+  Tile: "ROE CB 3.75mm V1 FULL",
+  Manufacturer: "ROE",
+  Series: "Carbon",
+  PitchMm: 3.75,
+  TileClass: "FULL",
+  PairKey: "CB3",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 600,
+  Metric_Tall: 1200,
+  Px_Wide: 160,
+  Px_Tall: 320,
+  US_Weight: 30.53,
+  Metric_Weight: 13.85,
+  A_3PH: 1.19,
+  A_1PH: 2.07,
+  V1: 208,
+  Tiles_Per_Box: 7,
+  MaxStack: 4,
+  MaxHang: 12,
+  MaxStackNote: null,
+  CtnaInventory: 668,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/carbon-3-75mm-cb3/",
+  KbId: "CB3FULL"
+}, {
+  Tile: "ROE CB 3.75mm V1 HALF",
+  Manufacturer: "ROE",
+  Series: "Carbon",
+  PitchMm: 3.75,
+  TileClass: "HALF",
+  PairKey: "CB3",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 600,
+  Metric_Tall: 600,
+  Px_Wide: 160,
+  Px_Tall: 160,
+  US_Weight: 15.87,
+  Metric_Weight: 7.2,
+  A_3PH: 0.62,
+  A_1PH: 1.08,
+  V1: 208,
+  Tiles_Per_Box: 14,
+  MaxStack: 8,
+  MaxHang: 24,
+  MaxStackNote: null,
+  CtnaInventory: 75,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/carbon-3-75mm-cb3/",
+  KbId: "CB3HALF"
+}, {
+  Tile: "ROE CB 3.75mm V2 FULL",
+  Manufacturer: "ROE",
+  Series: "Carbon",
+  PitchMm: 3.75,
+  TileClass: "FULL",
+  PairKey: "CB3",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 600,
+  Metric_Tall: 1200,
+  Px_Wide: 160,
+  Px_Tall: 320,
+  US_Weight: 30.53,
+  Metric_Weight: 13.85,
+  A_3PH: 1.19,
+  A_1PH: 2.07,
+  V1: 208,
+  Tiles_Per_Box: 7,
+  MaxStack: 4,
+  MaxHang: 12,
+  MaxStackNote: null,
+  CtnaInventory: 381,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/carbon-3-75mm-cb3/",
+  KbId: "CB3FULLV2"
+}, {
+  Tile: "ROE CB 3.75mm V2 HALF",
+  Manufacturer: "ROE",
+  Series: "Carbon",
+  PitchMm: 3.75,
+  TileClass: "HALF",
+  PairKey: "CB3",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 600,
+  Metric_Tall: 600,
+  Px_Wide: 160,
+  Px_Tall: 160,
+  US_Weight: 15.87,
+  Metric_Weight: 7.2,
+  A_3PH: 0.62,
+  A_1PH: 1.08,
+  V1: 208,
+  Tiles_Per_Box: 14,
+  MaxStack: 8,
+  MaxHang: 24,
+  MaxStackNote: null,
+  CtnaInventory: 126,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/carbon-3-75mm-cb3/",
+  KbId: "CB3HALFV2"
+}, {
+  Tile: "ROE CB 3.75mm V3 FULL",
+  Manufacturer: "ROE",
+  Series: "Carbon",
+  PitchMm: 3.75,
+  TileClass: "FULL",
+  PairKey: "CB3",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 600,
+  Metric_Tall: 1200,
+  Px_Wide: 160,
+  Px_Tall: 320,
+  US_Weight: 30.53,
+  Metric_Weight: 13.85,
+  A_3PH: 1.19,
+  A_1PH: 2.07,
+  V1: 208,
+  Tiles_Per_Box: 7,
+  MaxStack: 4,
+  MaxHang: 12,
+  MaxStackNote: null,
+  CtnaInventory: 993,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/carbon-3-75mm-cb3/",
+  KbId: "CB3FULLV3"
+}, {
+  Tile: "ROE CB 3.75mm V3 HALF",
+  Manufacturer: "ROE",
+  Series: "Carbon",
+  PitchMm: 3.75,
+  TileClass: "HALF",
+  PairKey: "CB3",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 600,
+  Metric_Tall: 600,
+  Px_Wide: 160,
+  Px_Tall: 160,
+  US_Weight: 15.87,
+  Metric_Weight: 7.2,
+  A_3PH: 0.62,
+  A_1PH: 1.08,
+  V1: 208,
+  Tiles_Per_Box: 14,
+  MaxStack: 8,
+  MaxHang: 24,
+  MaxStackNote: null,
+  CtnaInventory: 250,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/carbon-3-75mm-cb3/",
+  KbId: "CB3HALFV3"
+}, {
+  Tile: "SV-3L Megapixel (B1) ROE CB 3.75mm B1 FULL",
+  Manufacturer: "ROE",
+  Series: "Carbon (SVP SV-3L)",
+  PitchMm: 3.75,
+  TileClass: "FULL",
+  PairKey: "CB3SVP",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 600,
+  Metric_Tall: 1200,
+  Px_Wide: 160,
+  Px_Tall: 320,
+  US_Weight: 30.53,
+  Metric_Weight: 13.85,
+  A_3PH: 1.19,
+  A_1PH: 2.07,
+  V1: 208,
+  Tiles_Per_Box: 7,
+  MaxStack: 5,
+  MaxHang: 12,
+  MaxStackNote: null,
+  CtnaInventory: 809,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/carbon-3-75mm-cb3b1-cb3b2-cb3b3-svp-sv-3l/",
+  KbId: "SVPR15730"
+}, {
+  Tile: "SV-3L Megapixel HALF (B1) ROE CB 3.75mm B1 HALF",
+  Manufacturer: "ROE",
+  Series: "Carbon (SVP SV-3L)",
+  PitchMm: 3.75,
+  TileClass: "HALF",
+  PairKey: "CB3SVP",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 600,
+  Metric_Tall: 600,
+  Px_Wide: 160,
+  Px_Tall: 160,
+  US_Weight: 15.87,
+  Metric_Weight: 7.2,
+  A_3PH: 0.62,
+  A_1PH: 1.08,
+  V1: 208,
+  Tiles_Per_Box: 14,
+  MaxStack: 10,
+  MaxHang: 24,
+  MaxStackNote: null,
+  CtnaInventory: 367,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/carbon-3-75mm-cb3b1-cb3b2-cb3b3-svp-sv-3l/",
+  KbId: "SVPR16140"
+}, {
+  Tile: "SV-3L (B2) ROE CB 3.75mm B2 FULL",
+  Manufacturer: "ROE",
+  Series: "Carbon (SVP SV-3L)",
+  PitchMm: 3.75,
+  TileClass: "FULL",
+  PairKey: "CB3SVP",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 600,
+  Metric_Tall: 1200,
+  Px_Wide: 160,
+  Px_Tall: 320,
+  US_Weight: 30.53,
+  Metric_Weight: 13.85,
+  A_3PH: 1.19,
+  A_1PH: 2.07,
+  V1: 208,
+  Tiles_Per_Box: 7,
+  MaxStack: 5,
+  MaxHang: 12,
+  MaxStackNote: null,
+  CtnaInventory: 500,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/carbon-3-75mm-cb3b1-cb3b2-cb3b3-svp-sv-3l/",
+  KbId: "SVPR14256"
+}, {
+  Tile: "SV-3L HALF (B2) ROE CB 3.75mm B2 HALF",
+  Manufacturer: "ROE",
+  Series: "Carbon (SVP SV-3L)",
+  PitchMm: 3.75,
+  TileClass: "HALF",
+  PairKey: "CB3SVP",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 600,
+  Metric_Tall: 600,
+  Px_Wide: 160,
+  Px_Tall: 160,
+  US_Weight: 15.87,
+  Metric_Weight: 7.2,
+  A_3PH: 0.62,
+  A_1PH: 1.08,
+  V1: 208,
+  Tiles_Per_Box: 14,
+  MaxStack: 10,
+  MaxHang: 24,
+  MaxStackNote: null,
+  CtnaInventory: 390,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/carbon-3-75mm-cb3b1-cb3b2-cb3b3-svp-sv-3l/",
+  KbId: "SVPR14262"
+}, {
+  Tile: "SV-3L (B3) ROE CB 3.75mm B3 FULL",
+  Manufacturer: "ROE",
+  Series: "Carbon (SVP SV-3L)",
+  PitchMm: 3.75,
+  TileClass: "FULL",
+  PairKey: "CB3SVP",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 600,
+  Metric_Tall: 1200,
+  Px_Wide: 160,
+  Px_Tall: 320,
+  US_Weight: 30.53,
+  Metric_Weight: 13.85,
+  A_3PH: 1.19,
+  A_1PH: 2.07,
+  V1: 208,
+  Tiles_Per_Box: 7,
+  MaxStack: 5,
+  MaxHang: 12,
+  MaxStackNote: null,
+  CtnaInventory: 500,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/carbon-3-75mm-cb3b1-cb3b2-cb3b3-svp-sv-3l/",
+  KbId: "SVPR14841"
+}, {
+  Tile: "SV-3L HALF (B3) ROE CB 3.75mm B3 HALF",
+  Manufacturer: "ROE",
+  Series: "Carbon (SVP SV-3L)",
+  PitchMm: 3.75,
+  TileClass: "HALF",
+  PairKey: "CB3SVP",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 600,
+  Metric_Tall: 600,
+  Px_Wide: 160,
+  Px_Tall: 160,
+  US_Weight: 15.87,
+  Metric_Weight: 7.2,
+  A_3PH: 0.62,
+  A_1PH: 1.08,
+  V1: 208,
+  Tiles_Per_Box: 14,
+  MaxStack: 10,
+  MaxHang: 24,
+  MaxStackNote: null,
+  CtnaInventory: 290,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/carbon-3-75mm-cb3b1-cb3b2-cb3b3-svp-sv-3l/",
+  KbId: "SVPR14842"
+}, {
+  Tile: "ROE Carbon 4.41mm Full",
+  Manufacturer: "ROE",
+  Series: "Carbon",
+  PitchMm: 4.41,
+  TileClass: "FULL",
+  PairKey: "CB4",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 600,
+  Metric_Tall: 1200,
+  Px_Wide: 136,
+  Px_Tall: 272,
+  US_Weight: 25.57,
+  Metric_Weight: 11.6,
+  A_3PH: 1.66,
+  A_1PH: 2.88,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: 4,
+  MaxHang: 12,
+  MaxStackNote: null,
+  CtnaInventory: 1391,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/carbon-4-41mm-cb4/",
+  KbId: "CB4"
+}, {
+  Tile: "CB8FULL SV-8L ROE CB 8.33mm Full",
+  Manufacturer: "ROE",
+  Series: "Carbon (SVP SV-8L)",
+  PitchMm: 8.33,
+  TileClass: "FULL",
+  PairKey: "CB8",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 5000,
+  Metric_Wide: 600,
+  Metric_Tall: 1200,
+  Px_Wide: 72,
+  Px_Tall: 144,
+  US_Weight: 27.96,
+  Metric_Weight: 12.68,
+  A_3PH: 0.49,
+  A_1PH: 0.86,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: 5,
+  MaxHang: 12,
+  MaxStackNote: null,
+  CtnaInventory: 537,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/carbon-8-33mm-cb8-svp-sv-8l/",
+  KbId: "SVPR12523"
+}, {
+  Tile: "CB8HALF SV-8L HALF ROE CB 8.33mm",
+  Manufacturer: "ROE",
+  Series: "Carbon (SVP SV-8L)",
+  PitchMm: 8.33,
+  TileClass: "HALF",
+  PairKey: "CB8",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 5000,
+  Metric_Wide: 600,
+  Metric_Tall: 600,
+  Px_Wide: 72,
+  Px_Tall: 72,
+  US_Weight: 15.54,
+  Metric_Weight: 7.05,
+  A_3PH: 0,
+  A_1PH: 0,
+  V1: 208,
+  Tiles_Per_Box: 16,
+  MaxStack: 10,
+  MaxHang: 24,
+  MaxStackNote: null,
+  CtnaInventory: 169,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/carbon-8-33mm-cb8-svp-sv-8l/",
+  KbId: "SVPR12522"
+}, {
+  Tile: "ROE Graphite 2.6mm V2 FULL",
+  Manufacturer: "ROE",
+  Series: "Graphite",
+  PitchMm: 2.6,
+  TileClass: "FULL",
+  PairKey: "GP2",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 500,
+  Metric_Tall: 1000,
+  Px_Wide: 192,
+  Px_Tall: 384,
+  US_Weight: 18.74,
+  Metric_Weight: 8.5,
+  A_3PH: 0.89,
+  A_1PH: 1.54,
+  V1: 208,
+  Tiles_Per_Box: 6,
+  MaxStack: 5,
+  MaxHang: 12,
+  MaxStackNote: null,
+  CtnaInventory: 2899,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/graphite-2-6mm-version-2/",
+  KbId: "GRAPHITE2.6FULLV2"
+}, {
+  Tile: "ROE Graphite 2.6mm V2 HALF",
+  Manufacturer: "ROE",
+  Series: "Graphite",
+  PitchMm: 2.6,
+  TileClass: "HALF",
+  PairKey: "GP2",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1500,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 192,
+  Px_Tall: 192,
+  US_Weight: 10.58,
+  Metric_Weight: 4.8,
+  A_3PH: 0.44,
+  A_1PH: 0.77,
+  V1: 208,
+  Tiles_Per_Box: 12,
+  MaxStack: 10,
+  MaxHang: 24,
+  MaxStackNote: null,
+  CtnaInventory: 400,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/graphite-2-6mm-version-2/",
+  KbId: "GRAPHITE2.6HALFV2"
+}, {
+  Tile: "ROE Ruby 1.5mm V2",
+  Manufacturer: "ROE",
+  Series: "Ruby",
+  PitchMm: 1.5,
+  TileClass: "STANDARD",
+  PairKey: "RB",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 800,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 320,
+  Px_Tall: 320,
+  US_Weight: 18.65,
+  Metric_Weight: 8.46,
+  A_3PH: 0.57,
+  A_1PH: 0.98,
+  V1: 208,
+  Tiles_Per_Box: 10,
+  MaxStack: 10,
+  MaxHang: 20,
+  MaxStackNote: null,
+  CtnaInventory: 619,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/ruby-1-5mm-rbv2-rbv3/",
+  KbId: "RUBY1.5V2"
+}, {
+  Tile: "ROE Ruby 1.5mm V3",
+  Manufacturer: "ROE",
+  Series: "Ruby",
+  PitchMm: 1.5,
+  TileClass: "STANDARD",
+  PairKey: "RB",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 800,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 320,
+  Px_Tall: 320,
+  US_Weight: 18.65,
+  Metric_Weight: 8.46,
+  A_3PH: 0.57,
+  A_1PH: 0.98,
+  V1: 208,
+  Tiles_Per_Box: 10,
+  MaxStack: 10,
+  MaxHang: 20,
+  MaxStackNote: null,
+  CtnaInventory: 394,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/ruby-1-5mm-rbv2-rbv3/",
+  KbId: "RUBY1.5V3"
+}, {
+  Tile: "ROE Sapphire 1.5mm V2",
+  Manufacturer: "ROE",
+  Series: "Sapphire",
+  PitchMm: 1.5,
+  TileClass: "STANDARD",
+  PairKey: "SP",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 800,
+  Metric_Wide: 494.4,
+  Metric_Tall: 278.1,
+  Px_Wide: 320,
+  Px_Tall: 180,
+  US_Weight: 16.53,
+  Metric_Weight: 7.5,
+  A_3PH: 0.28,
+  A_1PH: 0.48,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: 24,
+  MaxHang: 32,
+  MaxStackNote: null,
+  CtnaInventory: 589,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/sapphire-1-5mm-spv2/",
+  KbId: "SAPPHIRE15"
+}, {
+  Tile: "ROE Vanish 8S 8mm V2",
+  Manufacturer: "ROE",
+  Series: "Vanish 8S",
+  PitchMm: 8.9,
+  TileClass: "STANDARD",
+  PairKey: "V8S",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 3200,
+  Metric_Wide: 1000,
+  Metric_Tall: 1000,
+  Px_Wide: 112,
+  Px_Tall: 112,
+  US_Weight: 19.62,
+  Metric_Weight: 8.9,
+  A_3PH: 1.13,
+  A_1PH: 1.96,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: null,
+  MaxHang: 10,
+  MaxStackNote: "CUSTOM SUPPORT ONLY",
+  CtnaInventory: 306,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/vanish-8s-8-9mm-v8sv2/",
+  KbId: "V8SV2"
+}, {
+  Tile: "ROE Vanish VAO 6.94mm",
+  Manufacturer: "ROE",
+  Series: "Vanish Air Outdoor",
+  PitchMm: 6.94,
+  TileClass: "STANDARD",
+  PairKey: "VAO6",
+  Environment: "OUTDOOR",
+  IP: null,
+  Nits: 4000,
+  Metric_Wide: 1000,
+  Metric_Tall: 1000,
+  Px_Wide: 144,
+  Px_Tall: 144,
+  US_Weight: 26.46,
+  Metric_Weight: 12.0,
+  A_3PH: 1.8,
+  A_1PH: 3.13,
+  V1: 208,
+  Tiles_Per_Box: 10,
+  MaxStack: null,
+  MaxHang: 10,
+  MaxStackNote: "CUSTOM SUPPORT ONLY",
+  CtnaInventory: 200,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/roe-vanish-vao-6-94mm-vao6/",
+  KbId: "VAO6"
+}, {
+  Tile: "Unilumin Unano 1.8mm B1 LED Tile (Novastar)",
+  Manufacturer: "Unilumin",
+  Series: "Unano",
+  PitchMm: 1.8,
+  TileClass: "STANDARD",
+  PairKey: "UNANO",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 800,
+  Metric_Wide: 442.8,
+  Metric_Tall: 498.15,
+  Px_Wide: 240,
+  Px_Tall: 270,
+  US_Weight: 15.4,
+  Metric_Weight: 6.99,
+  A_3PH: 0.32,
+  A_1PH: 0.55,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: null,
+  MaxHang: 20,
+  MaxStackNote: null,
+  CtnaInventory: 65,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/unano-1-8mm-unab1-unab2-svp/",
+  KbId: "SVPR14860"
+}, {
+  Tile: "Unilumin Unano 1.8mm B2 LED Tile (Megapixel 2.5G)",
+  Manufacturer: "Unilumin",
+  Series: "Unano",
+  PitchMm: 1.8,
+  TileClass: "STANDARD",
+  PairKey: "UNANO",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: null,
+  Metric_Wide: 442.8,
+  Metric_Tall: 498.15,
+  Px_Wide: 240,
+  Px_Tall: 270,
+  US_Weight: 15.4,
+  Metric_Weight: 6.99,
+  A_3PH: 0.32,
+  A_1PH: 0.55,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: null,
+  MaxHang: 20,
+  MaxStackNote: null,
+  CtnaInventory: 300,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/unano-1-8mm-unab1-unab2-svp/",
+  KbId: "SVPR15075"
+}, {
+  Tile: "Unilumin Upad III 2.6mm",
+  Manufacturer: "Unilumin",
+  Series: "Upad III",
+  PitchMm: 2.6,
+  TileClass: "STANDARD",
+  PairKey: "UPAD3",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 900,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 192,
+  Px_Tall: 192,
+  US_Weight: 19.84,
+  Metric_Weight: 9.0,
+  A_3PH: 0.33,
+  A_1PH: 0.58,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: 12,
+  MaxHang: 20,
+  MaxStackNote: null,
+  CtnaInventory: 152,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/upad-iii-2-6mm-xp2-upadiii-svp/",
+  KbId: "SVPR14511"
+}, {
+  Tile: "Unilumin XS 2.6mm B1",
+  Manufacturer: "Unilumin",
+  Series: "XS",
+  PitchMm: 2.6,
+  TileClass: "STANDARD",
+  PairKey: "XS",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 1000,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 192,
+  Px_Tall: 192,
+  US_Weight: 16.98,
+  Metric_Weight: 7.7,
+  A_3PH: 0.42,
+  A_1PH: 0.72,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: 300,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/xs-2-6mm-xs-svp/",
+  KbId: "SVPR15987"
+}, {
+  Tile: "Viss NX 5.9mm Floor Tile (VNX5 / SV-5F)",
+  Manufacturer: "Viss",
+  Series: "NX",
+  PitchMm: 5.9,
+  TileClass: "STANDARD",
+  PairKey: "VNX5",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 3000,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 84,
+  Px_Tall: 84,
+  US_Weight: 25.3,
+  Metric_Weight: 11.48,
+  A_3PH: 0.5,
+  A_1PH: 0.87,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: 440,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/viss-nx-5-9mm-vnx5-nx-7-8mm-vnx7-svp-sv-5f-7f/",
+  KbId: "SVPR14152"
+}, {
+  Tile: "Viss NX 7.8mm Floor Tile (VNX7 / SV-7F)",
+  Manufacturer: "Viss",
+  Series: "NX",
+  PitchMm: 7.8,
+  TileClass: "STANDARD",
+  PairKey: "VNX7",
+  Environment: "INDOOR",
+  IP: null,
+  Nits: 4000,
+  Metric_Wide: 500,
+  Metric_Tall: 500,
+  Px_Wide: 64,
+  Px_Tall: 64,
+  US_Weight: 25.3,
+  Metric_Weight: 11.48,
+  A_3PH: 0.5,
+  A_1PH: 0.87,
+  V1: 208,
+  Tiles_Per_Box: 8,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: 30,
+  SourceUrl: "https://knowledgebase.ctus.live/knowledge-base/viss-nx-5-9mm-vnx5-nx-7-8mm-vnx7-svp-sv-5f-7f/",
+  KbId: "SVPR14762"
+},
+// ── Legacy tiles not yet covered by the KB extract ────────────────────
+{
+  Tile: "CB5_Full_in_T4_Frame",
+  Manufacturer: "ROE",
+  Series: "CB5",
+  PitchMm: null,
+  TileClass: null,
+  PairKey: null,
+  Environment: null,
+  IP: null,
+  Nits: null,
+  Metric_Wide: 600,
+  Metric_Tall: 1200,
+  Px_Wide: 104,
+  Px_Tall: 208,
+  US_Weight: 66.91,
+  Metric_Weight: 30.35,
+  A_3PH: 1.39,
+  A_1PH: 2.4,
+  V1: 110,
+  Tiles_Per_Box: 12,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: null,
+  SourceUrl: null,
+  KbId: null
+}, {
+  Tile: "CB5_Half_in_T4_Frame",
+  Manufacturer: "ROE",
+  Series: "CB5",
+  PitchMm: null,
+  TileClass: null,
+  PairKey: null,
+  Environment: null,
+  IP: null,
+  Nits: null,
+  Metric_Wide: 600,
+  Metric_Tall: 600,
+  Px_Wide: 104,
+  Px_Tall: 104,
+  US_Weight: 40.01,
+  Metric_Weight: 18.15,
+  A_3PH: 0.89,
+  A_1PH: 1.54,
+  V1: 110,
+  Tiles_Per_Box: 24,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: null,
+  SourceUrl: null,
+  KbId: null
+}, {
+  Tile: "digiFLEX LP1250",
+  Manufacturer: "Other",
+  Series: null,
+  PitchMm: null,
+  TileClass: null,
+  PairKey: null,
+  Environment: null,
+  IP: null,
+  Nits: null,
+  Metric_Wide: 300,
+  Metric_Tall: 169,
+  Px_Wide: 240,
+  Px_Tall: 135,
+  US_Weight: 0.35,
+  Metric_Weight: 0.78,
+  A_3PH: 0.1,
+  A_1PH: 0.34,
+  V1: 110,
+  Tiles_Per_Box: 20,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: null,
+  SourceUrl: null,
+  KbId: null
+}, {
+  Tile: "digiFLEX LP1560",
+  Manufacturer: "Other",
+  Series: null,
+  PitchMm: null,
+  TileClass: null,
+  PairKey: null,
+  Environment: null,
+  IP: null,
+  Nits: null,
+  Metric_Wide: 300,
+  Metric_Tall: 169,
+  Px_Wide: 192,
+  Px_Tall: 108,
+  US_Weight: 0.35,
+  Metric_Weight: 0.78,
+  A_3PH: 0.1,
+  A_1PH: 0.34,
+  V1: 110,
+  Tiles_Per_Box: 20,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: null,
+  SourceUrl: null,
+  KbId: null
+}, {
+  Tile: "digiFLEX LP1875",
+  Manufacturer: "Other",
+  Series: null,
+  PitchMm: null,
+  TileClass: null,
+  PairKey: null,
+  Environment: null,
+  IP: null,
+  Nits: null,
+  Metric_Wide: 300,
+  Metric_Tall: 169,
+  Px_Wide: 160,
+  Px_Tall: 90,
+  US_Weight: 0.35,
+  Metric_Weight: 0.78,
+  A_3PH: 0.1,
+  A_1PH: 0.34,
+  V1: 110,
+  Tiles_Per_Box: 20,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: null,
+  SourceUrl: null,
+  KbId: null
+}, {
+  Tile: "digiFLEX LP2500",
+  Manufacturer: "Other",
+  Series: null,
+  PitchMm: null,
+  TileClass: null,
+  PairKey: null,
+  Environment: null,
+  IP: null,
+  Nits: null,
+  Metric_Wide: 320,
+  Metric_Tall: 160,
+  Px_Wide: 128,
+  Px_Tall: 64,
+  US_Weight: 0.3,
+  Metric_Weight: 0.66,
+  A_3PH: 0.1,
+  A_1PH: 0.34,
+  V1: 110,
+  Tiles_Per_Box: 20,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: null,
+  SourceUrl: null,
+  KbId: null
+}, {
+  Tile: "Create LED X6 HD",
+  Manufacturer: "Create LED",
+  Series: null,
+  PitchMm: null,
+  TileClass: null,
+  PairKey: null,
+  Environment: null,
+  IP: null,
+  Nits: null,
+  Metric_Wide: 1000,
+  Metric_Tall: 1000,
+  Px_Wide: 152,
+  Px_Tall: 152,
+  US_Weight: 136,
+  Metric_Weight: 61.68,
+  A_3PH: 1.67,
+  A_1PH: 5,
+  V1: 110,
+  Tiles_Per_Box: 16,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: null,
+  SourceUrl: null,
+  KbId: null
+}, {
+  Tile: "beMatrix LEDskin 1.9mm",
+  Manufacturer: "BeMatrix",
+  Series: "LEDskin",
+  PitchMm: 1.9,
+  TileClass: null,
+  PairKey: null,
+  Environment: null,
+  IP: null,
+  Nits: null,
+  Metric_Wide: 496,
+  Metric_Tall: 496,
+  Px_Wide: 256,
+  Px_Tall: 256,
+  US_Weight: 17.42,
+  Metric_Weight: 7.9,
+  A_3PH: 0.41,
+  A_1PH: 0.71,
+  V1: 110,
+  Tiles_Per_Box: 8,
+  MaxStack: null,
+  MaxHang: null,
+  MaxStackNote: null,
+  CtnaInventory: null,
+  SourceUrl: null,
+  KbId: null
+}];
+const HW = {
+  graphite: {
+    headers: [{
+      n: 1,
+      name: "ROE Graphite 2.6mm 1x Header - V2",
+      pid: "GRAPHITE1XHEADERV2"
+    }, {
+      n: 2,
+      name: "ROE Graphite 2.6mm 2x Header - V2",
+      pid: "GRAPHITE2XHEADERV2"
+    }, {
+      n: 3,
+      name: "ROE Graphite 2.6mm 3x Header - V2",
+      pid: "GRAPHITE3XHEADERV2"
+    }, {
+      n: 4,
+      name: "ROE Graphite 2.6mm 4x Header - V2",
+      pid: "GRAPHITE4XHEADERV2"
+    }],
+    ground: {
+      base: {
+        name: "ROE Graphite 2.6mm 1x Base",
+        pid: "GRAPHITE1XBASE"
+      },
+      floor: {
+        name: "ROE Black Onyx Floor Truss (BO/BP/GP/RB) 1.04m",
+        pid: "ONYXFLOORTRUSS-1"
+      },
+      spine: {
+        name: "ROE Black Onyx Spine Truss (BO/BP/GP/SP/RB) 1m",
+        pid: "ONYXSPINETRUSS-1"
+      },
+      spineH: 1000,
+      clamp: {
+        name: "ROE Universal Star Clamp (GP/BO/BP/CB/SP/T4)",
+        pid: "ROEUNIVSTARCLAMP"
+      }
+    }
+  },
+  bp: {
+    headers: [{
+      n: 1,
+      name: "ROE Black Onyx & Pearl 1x Header 0.5m",
+      pid: "ONYX1XHEADER"
+    }, {
+      n: 2,
+      name: "ROE Black Onyx & Pearl 2x Header 1m",
+      pid: "ONYX2XHEADER"
+    }, {
+      n: 2,
+      name: "ROE Black Onyx & Pearl 2x Header (ACASS) 1m",
+      tag: "ACASS",
+      pid: "ONYX2XHEADERACASS"
+    }, {
+      n: 3,
+      name: "ROE Black Onyx & Pearl 3x Header (ACASS) 1.5m",
+      pid: "ONYX3XHEADERACASS"
+    }, {
+      n: 4,
+      name: "ROE Black Onyx & Pearl 4x Header (ACASS) 2m",
+      pid: "ONYX4XHEADERACASS"
+    }],
+    ground: {
+      base: {
+        name: "ROE Black Onyx & Pearl 1x Base 0.5m",
+        pid: "ONYX1XBASE"
+      },
+      floor: {
+        name: "ROE Black Onyx Floor Truss (BO/BP/GP/RB) 1.04m",
+        pid: "ONYXFLOORTRUSS-1"
+      },
+      spine: {
+        name: "ROE Black Onyx Spine Truss (BO/BP/GP/SP/RB) 1m",
+        pid: "ONYXSPINETRUSS-1"
+      },
+      spineH: 1000,
+      clamp: {
+        name: "ROE Universal Star Clamp (GP/BO/BP/CB/SP/T4)",
+        pid: "ROEUNIVSTARCLAMP"
+      }
+    }
+  },
+  bpcurve: {
+    headers: [{
+      n: 1,
+      name: "ROE Black Pearl 2.8mm V2 Curve 1x Header",
+      pid: "PEARL1XHEADERC"
+    }],
+    ground: {
+      base: {
+        name: "ROE Black Pearl 2.8mm V2 Curve 1x Base",
+        pid: "PEARL1XBASEC"
+      },
+      floor: {
+        name: "ROE Black Onyx Floor Truss (BO/BP/GP/RB) 1.04m",
+        pid: "ONYXFLOORTRUSS-1"
+      },
+      spine: {
+        name: "ROE Black Onyx Spine Truss (BO/BP/GP/SP/RB) 1m",
+        pid: "ONYXSPINETRUSS-1"
+      },
+      spineH: 1000,
+      clamp: {
+        name: "ROE Universal Star Clamp (GP/BO/BP/CB/SP/T4)",
+        pid: "ROEUNIVSTARCLAMP"
+      }
+    }
+  },
+  bq: {
+    headers: [{
+      n: 1,
+      name: "ROE Black Quartz 1x Header",
+      pid: "BQ1XHEADER"
+    }, {
+      n: 2,
+      name: "ROE Black Quartz 2x Header",
+      pid: "BQ2XHEADER"
+    }, {
+      n: 3,
+      name: "ROE Black Quartz 3x Header",
+      pid: "BQ3XHEADER"
+    }],
+    ground: {
+      outrigger: {
+        name: "Package - ROE Black Quartz Outrigger",
+        pid: "BQFLOOROUTRIGGERPKG"
+      }
+    }
+  },
+  cb: {
+    headers: [{
+      n: 1,
+      name: "ROE CB 3.75/4.41mm 1x Header 0.6m (Portrait only)",
+      pid: "CB41XHEADER"
+    }, {
+      n: 2,
+      name: "ROE CB 3.75/4.41mm 2x Header 1.2m",
+      pid: "CB42XHEADER"
+    }, {
+      n: 3,
+      name: "ROE CB 3.75/4.41mm 3x Header (ACASS)",
+      pid: "CB43XHEADER"
+    }, {
+      n: 4,
+      name: "ROE CB 3.75/4.41mm 4x Header (ACASS)",
+      pid: "CB44XHEADER"
+    }, {
+      n: 6,
+      name: "ROE CB 3.75/4.41mm 6x Header (ACASS)",
+      pid: "CB46XHEADER"
+    }],
+    ground: {
+      base: {
+        name: "ROE CB 3.75/4.41mm 1x Base 0.6m",
+        pid: "CB41XBASE"
+      },
+      floor: {
+        name: "ROE Universal Floor Truss V1 (CB/SP/T4) 1.04m",
+        pid: "ROEUNIVFLOORTRUSSV1-1"
+      },
+      spine: {
+        name: "ROE Universal Spine Truss (CB/SP/T4) 1.2m",
+        pid: "ROEUNIVSPINETRUSS-1"
+      },
+      spineH: 1200,
+      clamp: {
+        name: "ROE Universal Star Clamp (GP/BO/BP/CB/SP/T4)",
+        pid: "ROEUNIVSTARCLAMP"
+      },
+      carbonAdapter: {
+        name: "ROE Carbon Star Clamp Adapter",
+        pid: "ROECARBONSTARCLAMPADAP"
+      }
+    },
+    brackets: {
+      fourWay: {
+        name: "ROE CB 3.75mm / CB 4.41mm 4-Way Fixed Bracket (Red)",
+        pid: "CB44WAYFIXED"
+      },
+      twoWay: {
+        name: "ROE CB 3.75mm / 4.41mm 2-Way Fixed Bracket (Yellow)",
+        pid: "CB42WAYFIXED"
+      }
+    }
+  },
+  cb5: {
+    headers: [{
+      n: 4,
+      name: "ROE CB 5.77mm 4x Header (use with T4 frame)",
+      pid: "CB54XHEADER"
+    }, {
+      n: 2,
+      name: "ROE CB 5.77mm 2x Header 1.2m (use with T4 frame)",
+      pid: "CB52XHEADER"
+    }, {
+      n: 1,
+      name: "ROE CB 5.77mm 1x Header 0.6m (use with T4 frame)",
+      pid: "CB51XHEADER"
+    }],
+    ground: {
+      base: {
+        name: "ROE CB 5.77mm 1x Base 0.6m (use with T4 frame)",
+        pid: "CB51XBASE"
+      },
+      floor: {
+        name: "ROE Universal Floor Truss V1 (CB/SP/T4) 1.04m",
+        pid: "ROEUNIVFLOORTRUSSV1-1"
+      },
+      spine: {
+        name: "ROE Universal Spine Truss (CB/SP/T4) 1.2m",
+        pid: "ROEUNIVSPINETRUSS-1"
+      },
+      spineH: 1200,
+      clamp: {
+        name: "ROE Universal Star Clamp (GP/BO/BP/CB/SP/T4)",
+        pid: "ROEUNIVSTARCLAMP"
+      },
+      carbonAdapter: {
+        name: "ROE Carbon Star Clamp Adapter",
+        pid: "ROECARBONSTARCLAMPADAP"
+      }
+    }
+  },
+  arinfiled: {
+    headers: [{
+      n: 1,
+      name: "INFiLED AR 1x Header/Base (0.5m)",
+      pid: "SVPR16089"
+    }, {
+      n: 2,
+      name: "INFiLED AR 2x Header/Base (1m)",
+      pid: "SVPR16090"
+    }],
+    ground: {
+      base: {
+        name: "INFiLED AR 1x Header/Base (0.5m)",
+        pid: "SVPR16089"
+      },
+      floor: {
+        name: "INFiLED Floor Outrigger Ski (AR/OREZ)",
+        pid: "SVPR16092"
+      },
+      spine: {
+        name: "INFiLED Ladder Truss - 1m (AR/OREZ)",
+        pid: "SVPR16093"
+      },
+      spineH: 1000,
+      clamp: {
+        name: "INFiLED Ladder Clamp (AR/OREZ)",
+        pid: "SVPR14667"
+      }
+    }
+  },
+  ruby: {
+    headers: [{
+      n: 1,
+      name: "ROE Ruby 1.5mm 1x Header",
+      pid: "RUBY1XHEADER"
+    }, {
+      n: 2,
+      name: "ROE Ruby 1.5mm 2x Header",
+      pid: "RUBY2XHEADER"
+    }],
+    ground: {
+      base: {
+        name: "ROE Ruby 1.5mm 1x Base Bar",
+        pid: "RUBY1XBASE"
+      },
+      floor: {
+        name: "ROE Black Onyx Floor Truss (BO/BP/GP/RB) 1.04m",
+        pid: "ONYXFLOORTRUSS-1"
+      },
+      spine: {
+        name: "ROE Black Onyx Spine Truss (BO/BP/GP/SP/RB) 1m",
+        pid: "ONYXSPINETRUSS-1"
+      },
+      spineH: 1000,
+      clamp: {
+        name: "ROE Ruby 1.5mm Star Clamp - Green Handle",
+        pid: "RUBYSTARCLAMP"
+      }
+    }
+  },
+  sapphire: {
+    headers: [{
+      n: 1,
+      name: "ROE Sapphire 1x Frame Header/Base",
+      pid: "SAPPHIRE1XHEADBASE"
+    }, {
+      n: 2,
+      name: "ROE Sapphire 2x Frame Header/Base",
+      pid: "SAPPHIRE2XHEADBASE"
+    }],
+    ground: {
+      base: {
+        name: "ROE Sapphire 1x Frame Header/Base",
+        pid: "SAPPHIRE1XHEADBASE"
+      },
+      floor: {
+        name: "ROE Universal Floor Truss V1 (CB/SP/T4) 1.04m",
+        pid: "ROEUNIVFLOORTRUSSV1-1"
+      },
+      spine: {
+        name: "ROE Universal Spine Truss (CB/SP/T4) 1.2m",
+        pid: "ROEUNIVSPINETRUSS-1"
+      },
+      spineH: 1200,
+      clamp: {
+        name: "ROE Universal Star Clamp (GP/BO/BP/CB/SP/T4)",
+        pid: "ROEUNIVSTARCLAMP"
+      }
+    }
+  },
+  vanish: {
+    headers: [{
+      n: 1,
+      name: "ROE Vanish 8S 1.0m 1x Header",
+      pid: "V8S1XHEADER"
+    }],
+    ground: null,
+    mustFly: true
+  },
+  vanishvao6: {
+    headers: [{
+      n: 1,
+      name: "ROE Vanish VAO 1.0m 1x Header",
+      pid: "VAO61XHEADER"
+    }, {
+      n: 2,
+      name: "ROE Vanish VAO 2.0m 2x Header",
+      pid: "VAO62XHEADER"
+    }],
+    ground: null,
+    mustFly: true
+  },
+  axp: {
+    headers: [{
+      n: 1,
+      name: "Absen AX 1.2mm 1x Header/Base Bar",
+      pid: "AXP1XBASE"
+    }, {
+      n: 2,
+      name: "Absen AX 1.2mm 2x Header",
+      pid: "AXP2XHEADER"
+    }],
+    ground: {
+      base: {
+        name: "Absen AX 1.2mm 1x Header/Base Bar",
+        pid: "AXP1XBASE"
+      },
+      floor: {
+        name: "Absen AX Floor Truss - 0.75m",
+        pid: "AXPFLOORTRUSS"
+      },
+      spine: {
+        name: "Absen AX Ladder Truss Long - 0.69m",
+        pid: "AXPLADDERLONG"
+      },
+      spineH: 690,
+      clamp: {
+        name: "Absen AX Starclamp",
+        pid: "AXPSTARCLAMP"
+      }
+    }
+  }
+};
+const TILE_HW = {
+  // Legacy items kept as-is (matched by Tile string; no KbId present)
+  "CB5_Full_in_T4_Frame": "cb5",
+  "CB5_Half_in_T4_Frame": "cb5",
+  // KB-sourced items (matched by stable KbId, set on tile.KbId)
+  "GRAPHITE2.6FULLV2": "graphite",
+  "GRAPHITE2.6HALFV2": "graphite",
+  "PEARL2.8MM": "bp",
+  "PEARL2.8MMV2": "bp",
+  "SVPR15054": "bp",
+  "SVPR15430": "bp",
+  "SVPR15437": "bp",
+  "ONYX3.4MMV2": "bp",
+  "PEARL2.8MMV2C": "bpcurve",
+  "BQ3FULL": "bq",
+  "BQ3HALF": "bq",
+  "CB3FULL": "cb",
+  "CB3HALF": "cb",
+  "CB3FULLV2": "cb",
+  "CB3HALFV2": "cb",
+  "CB3FULLV3": "cb",
+  "CB3HALFV3": "cb",
+  "CB4": "cb",
+  "SVPR15730": "cb",
+  "SVPR16140": "cb",
+  "SVPR14256": "cb",
+  "SVPR14262": "cb",
+  "SVPR14841": "cb",
+  "SVPR14842": "cb",
+  "SVPR12523": "cb",
+  "SVPR12522": "cb",
+  "AR3FULL": "arinfiled",
+  "AR3HALF": "arinfiled",
+  "RUBY1.5V2": "ruby",
+  "RUBY1.5V3": "ruby",
+  "SAPPHIRE15": "sapphire",
+  "V8SV2": "vanish",
+  "VAO6": "vanishvao6",
+  "AXP1.2MM": "axp"
+};
+const CASES = [{
+  product: "AXP1.2MM",
+  tilesPerCase: 8,
+  caseDimensions: "36\"L x 27\"W x 25\"H",
+  caseWeightFullLbs: 269,
+  perRowInTrailer: "Triple Stack @ 807 lbs"
+}, {
+  product: "BM4",
+  tilesPerCase: 8,
+  caseDimensions: "59\"L x 30\"W x 34\"H",
+  caseWeightFullLbs: 660,
+  perRowInTrailer: "(1x2 dog)+(2x2 burg)=6 cases @ 3960 lbs / 4'11\""
+}, {
+  product: "BQ3FULL",
+  tilesPerCase: 12,
+  caseDimensions: "46.5\"L x 45\"W x 51.5\"H",
+  caseWeightFullLbs: 770,
+  perRowInTrailer: "(2x1)=2 carts @ 1540 lbs / 3'9\""
+}, {
+  product: "BQ3HALF",
+  tilesPerCase: 24,
+  caseDimensions: "46.5\"L x 45\"W x 51.5\"H",
+  caseWeightFullLbs: 710,
+  perRowInTrailer: "(2x1)=2 carts @ 1420 lbs / 3'9\""
+}, {
+  product: "CB3FULL(V#)",
+  tilesPerCase: 7,
+  caseDimensions: "51\"L x 30\"W x 33\"H",
+  caseWeightFullLbs: 385,
+  perRowInTrailer: "(3x3)=9 cases @ 3465 lbs / 4'3\""
+}, {
+  product: "CB3HALF(V#)",
+  tilesPerCase: 14,
+  caseDimensions: "51\"L x 30\"W x 33\"H",
+  caseWeightFullLbs: 430,
+  perRowInTrailer: "(3x3)=9 cases @ 3870 lbs / 4'3\""
+}, {
+  product: "CB3FULLANGLED BOTTOM",
+  tilesPerCase: "6 (7 slots)",
+  caseDimensions: "51\"L x 30\"W x 33\"H",
+  caseWeightFullLbs: 337,
+  perRowInTrailer: "(3x3)=9 cases @ 3033 lbs / 4'3\""
+}, {
+  product: "CB3HALFROUND",
+  tilesPerCase: "12 (14 slots)",
+  caseDimensions: "51\"L x 30\"W x 33\"H",
+  caseWeightFullLbs: 451,
+  perRowInTrailer: "(3x3)=9 cases @ 4464 lbs / 4'3\""
+}, {
+  product: "CB4",
+  tilesPerCase: 8,
+  caseDimensions: "51\"L x 30\"W x 33\"H",
+  caseWeightFullLbs: 405,
+  perRowInTrailer: "(3x3)=9 cases @ 3645 lbs / 4'3\""
+}, {
+  product: "DF59",
+  tilesPerCase: 8,
+  caseDimensions: "39\"L x 23\"W x 30\"H",
+  caseWeightFullLbs: 373,
+  perRowInTrailer: "(4x2)=8 cases @ 2984 lbs / 3'3\""
+}, {
+  product: "GRAPHITE2.6FULLV2",
+  tilesPerCase: 6,
+  caseDimensions: "46\"L x 32\"W x 31\"H",
+  caseWeightFullLbs: 319,
+  perRowInTrailer: "(3x3)=9 cases @ 2871 lbs / 3'10\""
+}, {
+  product: "GRAPHITE2.6HALFV2",
+  tilesPerCase: 12,
+  caseDimensions: "46\"L x 32\"W x 31\"H",
+  caseWeightFullLbs: 341,
+  perRowInTrailer: "(3x3)=9 cases @ 3069 lbs / 3'10\""
+}, {
+  product: "ONYX3.4MMV2",
+  tilesPerCase: 8,
+  caseDimensions: "46\"L x 25\"W x 33\"H",
+  caseWeightFullLbs: 290,
+  perRowInTrailer: "(4x3)=12 cases @ 3480 lbs / 3'10\""
+}, {
+  product: "PEARL2.8MM",
+  tilesPerCase: 8,
+  caseDimensions: "46\"L x 25\"W x 33\"H",
+  caseWeightFullLbs: 290,
+  perRowInTrailer: "(4x3)=12 cases @ 3480 lbs / 3'10\""
+}, {
+  product: "PEARL2.8MMV2",
+  tilesPerCase: 8,
+  caseDimensions: "46\"L x 25\"W x 33\"H",
+  caseWeightFullLbs: 290,
+  perRowInTrailer: "(4x3)=12 cases @ 3480 lbs / 3'10\""
+}, {
+  product: "ROESTRIP1200",
+  tilesPerCase: 72,
+  caseDimensions: "51\"L x 31.5\"W x 33\"H",
+  caseWeightFullLbs: 309,
+  perRowInTrailer: "(3x3)=9 cases @ 2781 lbs / 4'3\""
+}, {
+  product: "ROESTRIP900",
+  tilesPerCase: 72,
+  caseDimensions: "51\"L x 31.5\"W x 33\"H",
+  caseWeightFullLbs: 272,
+  perRowInTrailer: "(3x3)=9 cases @ 2448 lbs / 4'3\""
+}, {
+  product: "ROESTRIP600",
+  tilesPerCase: null,
+  caseDimensions: null,
+  caseWeightFullLbs: null,
+  perRowInTrailer: "No specific case"
+}, {
+  product: "RUBY1.5(V#)",
+  tilesPerCase: 10,
+  caseDimensions: "46\"L x 24.5\"W x 32.5\"H",
+  caseWeightFullLbs: 370,
+  perRowInTrailer: "(4x3)=12 cases @ 4440 lbs / 3'10\""
+}, {
+  product: "SAPPHIRE15",
+  tilesPerCase: 8,
+  caseDimensions: "46\"L x 25\"W x 24\"H",
+  caseWeightFullLbs: 200,
+  perRowInTrailer: "(4x3)=12 cases @ 2400 lbs / 3'10\""
+}, {
+  product: "V8SV2",
+  tilesPerCase: 8,
+  caseDimensions: "43\"L x 32\"W x 48\"H",
+  caseWeightFullLbs: 380,
+  perRowInTrailer: "(3x2)=6 cases @ 2280 lbs / 3'7\""
+}, {
+  product: "VAO6",
+  tilesPerCase: 8,
+  caseDimensions: "45\"L x 47\"W x 53\"H",
+  caseWeightFullLbs: 505,
+  perRowInTrailer: "(2x2)=4 carts @ 2020 lbs / 3'11\""
+}, {
+  product: "BEMATRIX",
+  tilesPerCase: 8,
+  caseDimensions: "36\"L x 23\"W x 30\"H",
+  caseWeightFullLbs: 225,
+  perRowInTrailer: "(4x3)=12 cases @ 2700 lbs / 3'"
+}];
+function findCaseInfo(tileObj) {
+  if (!tileObj || !tileObj.KbId) return null;
+  const id = tileObj.KbId;
+  let hit = CASES.find(function (c) {
+    return c.product === id;
+  });
+  if (hit) return hit;
+  hit = CASES.find(function (c) {
+    if (c.product.indexOf("(V#)") === -1) return false;
+    const base = c.product.replace("(V#)", "");
+    if (id === base) return true;
+    if (id.indexOf(base) !== 0) return false;
+    const rest = id.slice(base.length);
+    return /^V\d+$/.test(rest);
+  });
+  if (hit) return hit;
+  const ALIASES = {
+    "DF5": "DF59"
+  };
+  if (ALIASES[id]) {
+    hit = CASES.find(function (c) {
+      return c.product === ALIASES[id];
+    });
+    if (hit) return hit;
+  }
+  if (tileObj.Manufacturer === "BeMatrix") {
+    hit = CASES.find(function (c) {
+      return c.product === "BEMATRIX";
+    });
+    if (hit) return hit;
+  }
+  return null;
+}
+
+// ── Trailer packing (53' air-ride trailer, interior usable dims) ──────────
+const DEFAULT_TRAILER = {
+  lengthFt: 52.5,
+  widthIn: 99,
+  heightIn: 110,
+  maxPayloadLbs: 45000
+};
+function parsePackingNote(note) {
+  if (!note) return null;
+  const m = note.match(/=\s*(\d+)\s*(?:cases|carts)\s*@[^/]*\/\s*(\d+)'(?:\s*(\d+)")?/i);
+  if (!m) return null;
+  const casesPerRow = parseInt(m[1], 10);
+  const feet = parseInt(m[2], 10) + (m[3] ? parseInt(m[3], 10) : 0) / 12;
+  if (!casesPerRow || !feet) return null;
+  return {
+    casesPerRow: casesPerRow,
+    feetPerRow: feet
+  };
+}
+function formatFeetInches(decimalFeet) {
+  const totalInches = Math.round(decimalFeet * 12);
+  const ft = Math.floor(totalInches / 12),
+    inch = totalInches % 12;
+  return ft + "' " + inch + '"';
+}
+function calcTrailerSpace(caseInfo, caseCount) {
+  const packing = parsePackingNote(caseInfo && caseInfo.perRowInTrailer);
+  if (!packing || !caseCount) return null;
+  const rows = Math.ceil(caseCount / packing.casesPerRow);
+  return {
+    rows: rows,
+    feet: rows * packing.feetPerRow,
+    casesPerRow: packing.casesPerRow
+  };
+}
+
+// ── CB-series bracket counts (geometry-driven, matches ROE CB point-grid rigging) ──
+// Interior columns of the point grid (width+1 x rows+1) get 4-way brackets top-to-bottom
+// except the bottom row (2-way); the two outer columns get 2-way brackets top-to-bottom.
+function computeBracketCounts(tile, w, effectiveRows) {
+  if (!tile || !/^Carbon/i.test(tile.Series || "")) return null;
+  if (!w || w < 1 || !effectiveRows || effectiveRows < 1) return null;
+  const fourWayNeeded = Math.max(0, (w - 1) * effectiveRows);
+  const twoWayNeeded = Math.max(0, 2 * (effectiveRows + 1) + (w - 1));
+  const fourWaySpare = Math.ceil(fourWayNeeded * 0.10);
+  const twoWaySpare = Math.ceil(twoWayNeeded * 0.10);
+  return {
+    fourWayNeeded: fourWayNeeded,
+    fourWaySpare: fourWaySpare,
+    twoWayNeeded: twoWayNeeded,
+    twoWaySpare: twoWaySpare,
+    fourWayPid: "CB44WAYFIXED",
+    fourWayName: "ROE CB 3.75mm / CB 4.41mm 4-Way Fixed Bracket (Red)",
+    twoWayPid: "CB42WAYFIXED",
+    twoWayName: "ROE CB 3.75mm / 4.41mm 2-Way Fixed Bracket (Yellow)"
+  };
+}
+
+// ── SOCA power distribution breakdown ───────────────────────────────────
+const SOCA_VOLTAGE = 208,
+  SOCA_BREAKER_AMPS = 20,
+  SOCA_DERATE = 0.8;
+const SOCA_PCTS = [100, 50, 25, 20, 15, 10];
+function computeSocaBreakdown(totalAmps) {
+  if (totalAmps == null || isNaN(totalAmps) || totalAmps <= 0) return null;
+  const maxPerCircuit = SOCA_BREAKER_AMPS * SOCA_DERATE;
+  return SOCA_PCTS.map(function (pct) {
+    const scenarioAmps = totalAmps * (pct / 100);
+    const circuits = Math.ceil(scenarioAmps / maxPerCircuit);
+    const cables = Math.ceil(circuits / 6);
+    const phaseSpread = circuits / 3;
+    return {
+      pct: pct,
+      scenarioAmps: scenarioAmps,
+      circuits: circuits,
+      cables: cables,
+      phaseSpread: phaseSpread
+    };
+  });
+}
+
+// ── Cross-wall freight aggregation ──────────────────────────────────────
+function collectCaseTypes(entries) {
+  // entries: [{tile, halfTile, calc}] for every wall with a valid grid
+  const types = {};
+  entries.forEach(function (e) {
+    const calc = e.calc;
+    function addType(tileObj, caseInfoObj, count) {
+      if (!count || !tileObj) return;
+      const key = tileObj.Tile;
+      if (!types[key]) types[key] = {
+        label: tileObj.Tile,
+        count: 0,
+        caseInfo: caseInfoObj,
+        tile: tileObj
+      };
+      types[key].count += count;
+    }
+    const fullCaseInfo = findCaseInfo(e.tile);
+    const halfCaseInfo = e.halfTile ? findCaseInfo(e.halfTile) : null;
+    addType(e.tile, fullCaseInfo, calc.fullSp ? calc.fullSp.totalBoxes : 0);
+    if (calc.showHalf && e.halfTile) addType(e.halfTile, halfCaseInfo, calc.halfSp ? calc.halfSp.totalBoxes : 0);
+  });
+  return Object.values(types);
+}
+function aggregateFreight(entries, trailer) {
+  const types = collectCaseTypes(entries);
+  let totalCases = 0,
+    totalFeet = 0,
+    totalWeight = 0;
+  const missing = [];
+  const rows = types.map(function (t) {
+    totalCases += t.count;
+    const trailerSpace = calcTrailerSpace(t.caseInfo, t.count);
+    const weight = t.caseInfo && t.caseInfo.caseWeightFullLbs ? t.count * t.caseInfo.caseWeightFullLbs : null;
+    if (weight != null) totalWeight += weight;
+    if (trailerSpace) totalFeet += trailerSpace.feet;else missing.push(t.label);
+    return Object.assign({}, t, {
+      trailerSpace: trailerSpace,
+      weight: weight
+    });
+  });
+  const trailersByLength = totalFeet > 0 && trailer.lengthFt ? Math.ceil(totalFeet / trailer.lengthFt) : 0;
+  const trailersByWeight = totalWeight > 0 && trailer.maxPayloadLbs ? Math.ceil(totalWeight / trailer.maxPayloadLbs) : 0;
+  const trailersNeeded = Math.max(trailersByLength, trailersByWeight, totalCases > 0 ? 1 : 0);
+  const weightIsBinding = trailersByWeight > trailersByLength;
+  return {
+    rows: rows,
+    totalCases: totalCases,
+    totalFeet: totalFeet,
+    totalWeight: totalWeight,
+    missing: missing,
+    trailersNeeded: trailersNeeded,
+    weightIsBinding: weightIsBinding,
+    trailersByLength: trailersByLength,
+    trailersByWeight: trailersByWeight
+  };
+}
+const V3 = 208,
+  V1 = 110;
+function isFullTile(t) {
+  return t.TileClass ? t.TileClass === "FULL" : /full/i.test(t.Tile);
+}
+function findHalfTile(idx) {
+  const t = TILES[idx];
+  if (t.PairKey) {
+    return TILES.find(function (x) {
+      return x.PairKey === t.PairKey && (x.TileClass ? x.TileClass === "HALF" : /half/i.test(x.Tile));
+    }) || null;
+  }
+  const n = TILES[idx + 1];
+  return n && /half/i.test(n.Tile) ? n : null;
+}
+function tileMatchesEnv(t, filter) {
+  if (filter === "ALL") return true;
+  if (!t.Environment) return true;
+  const isOutdoor = /OUTDOOR/.test(t.Environment);
+  const isIndoor = /INDOOR/.test(t.Environment);
+  if (filter === "INDOOR") return isIndoor;
+  if (filter === "OUTDOOR") return isOutdoor;
+  return true;
+}
+function mmToFrac(mm) {
+  const tot = mm / 25.4,
+    ft = Math.floor(tot / 12);
+  let e = Math.round(tot % 12 * 8),
+    xf = 0;
+  if (e === 96) {
+    xf = 1;
+    e = 0;
+  }
+  const fi = ft + xf,
+    wi = Math.floor(e / 8),
+    fe = e % 8;
+  const fm = ["", "1/8", "1/4", "3/8", "1/2", "5/8", "3/4", "7/8"];
+  const f = fm[fe];
+  if (wi === 0 && !f) return fi + "'";
+  if (!f) return fi + "' " + wi + '"';
+  if (wi === 0) return fi + "' " + f + '"';
+  return fi + "' " + wi + "-" + f + '"';
+}
+function spareCalc(act, tpb, sparePct) {
+  const pct = (sparePct == null || isNaN(sparePct) ? 10 : sparePct) / 100;
+  const g = Math.ceil(act * (1 + pct) / tpb) * tpb;
+  return {
+    grand: g,
+    spares: g - act,
+    wallBoxes: Math.ceil(act / tpb),
+    spareBoxes: (g - act) / tpb,
+    totalBoxes: g / tpb
+  };
+}
+function getSupportedCols(W) {
+  if (W <= 0) return [];
+  const left = [],
+    right = [];
+  let l = 1,
+    r = W;
+  while (l < r) {
+    left.push(l);
+    right.push(r);
+    l += 2;
+    r -= 2;
+  }
+  if (l === r) left.push(l);
+  right.reverse();
+  if (l > r) {
+    const lL = left.length ? left[left.length - 1] : 0,
+      fR = right.length ? right[0] : W + 1;
+    for (let c = lL + 1; c < fR; c++) left.push(c);
+  }
+  return [...left, ...right];
+}
+function getFlownConfigs(W, headers) {
+  const seen = new Set();
+  const uniq = headers.filter(function (h) {
+    const k = h.n + (h.tag || "");
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  return uniq.map(function (h) {
+    if (W % h.n === 0) return {
+      h,
+      qty: W / h.n,
+      center: null,
+      sym: true
+    };
+    const pairs = Math.floor(W / h.n),
+      rem = W - pairs * h.n;
+    const ch = uniq.find(function (hh) {
+      return hh.n === rem && pairs % 2 === 0 && hh !== h;
+    });
+    if (ch) return {
+      h,
+      qty: pairs,
+      center: {
+        h: ch,
+        qty: 1
+      },
+      sym: true
+    };
+    return {
+      h,
+      qty: pairs,
+      center: null,
+      sym: false,
+      rem
+    };
+  }).filter(function (c) {
+    return c.qty > 0;
+  });
+}
+
+// ── Central per-wall calculation (shared by wall cards, report, and freight rollup) ──
+function computeWallCalc(wall) {
+  const tile = TILES[wall.tIdx] || TILES[0];
+  const halfTile = isFullTile(tile) ? findHalfTile(wall.tIdx) : null;
+  const w = parseInt(wall.wide) || 0;
+  const heightRaw = parseFloat(wall.heightVal) || 0;
+  const fullRows = Math.floor(heightRaw + 1e-9);
+  const remainder = Math.round((heightRaw - fullRows) * 2) / 2;
+  const hasHalfRow = Math.abs(remainder - 0.5) < 1e-9;
+  const halfDataAvailable = !!halfTile;
+  const showHalf = hasHalfRow && halfDataAvailable;
+  const showHalfWarning = hasHalfRow && !halfDataAvailable;
+  const t = fullRows,
+    ht = showHalf ? 1 : 0;
+  const fullTiles = w * t,
+    halfTiles = showHalf ? w * ht : 0;
+  const ready = fullTiles > 0;
+  const tpb = tile.Tiles_Per_Box;
+  const sparePct = wall.sparePct == null || wall.sparePct === "" ? 10 : parseFloat(wall.sparePct);
+  const fullSp = fullTiles > 0 ? spareCalc(fullTiles, tpb, sparePct) : null;
+  const halfSp = halfTiles > 0 ? spareCalc(halfTiles, halfTile.Tiles_Per_Box, sparePct) : null;
+  const wallWmm = w * tile.Metric_Wide;
+  const wallHmm = t * tile.Metric_Tall + (showHalf ? ht * halfTile.Metric_Tall : 0);
+  const wallWm = wallWmm / 1000,
+    wallHm = wallHmm / 1000;
+  const pxW = w * tile.Px_Wide;
+  const pxH = t * tile.Px_Tall + (showHalf ? ht * halfTile.Px_Tall : 0);
+  const pitchW = (tile.Metric_Wide / tile.Px_Wide).toFixed(2);
+  const pitchH = (tile.Metric_Tall / tile.Px_Tall).toFixed(2);
+  const pitchLabel = pitchW === pitchH ? pitchW + " mm" : pitchW + " x " + pitchH + " mm";
+  const totalLbs = fullTiles * tile.US_Weight + halfTiles * (halfTile ? halfTile.US_Weight : 0);
+  const totalKg = fullTiles * tile.Metric_Weight + halfTiles * (halfTile ? halfTile.Metric_Weight : 0);
+  const total3A = fullTiles * tile.A_3PH + halfTiles * (halfTile ? halfTile.A_3PH : 0);
+  const total1A = fullTiles * tile.A_1PH + halfTiles * (halfTile ? halfTile.A_1PH : 0);
+  const v1Eff = tile.V1 || V1;
+  const kw3 = total3A * V3 / 1000,
+    kw1 = total1A * v1Eff / 1000;
+  const wFrac = mmToFrac(wallWmm),
+    hFrac = mmToFrac(wallHmm);
+  const tileLabel = tile.Tile.replace(/_/g, " ");
+  const halfLabel = halfTile ? halfTile.Tile.replace(/_/g, " ") : "";
+  const activeLine = showHalf ? "(" + fullTiles + " " + tileLabel + " + " + halfTiles + " " + halfLabel + " Active | +" + (fullSp ? fullSp.spares : 0) + " / +" + (halfSp ? halfSp.spares : 0) + " Spare)" : "(" + fullTiles + " Tiles Active + " + (fullSp ? fullSp.spares : 0) + " Spare)";
+  const s1 = tileLabel + " " + w + "x" + t + (showHalf ? " + " + halfLabel + " " + w + "x" + ht : "") + " " + activeLine;
+  const s2 = pxW.toLocaleString() + "px x " + pxH.toLocaleString() + "px";
+  const s3 = wFrac + " x " + hFrac + " (" + Math.round(wallWmm).toLocaleString() + "mm x " + Math.round(wallHmm).toLocaleString() + "mm)";
+  const s4 = totalLbs.toFixed(2) + "# (" + totalKg.toFixed(1) + " Kg)";
+  const s5 = total3A.toFixed(2) + "A 3Ø " + V3 + "v / " + total1A.toFixed(2) + "A 1Ø " + v1Eff + "v";
+  const summaryText = [s1, s2, s3, s4, s5].join("\n");
+  const hwKey = TILE_HW[tile.KbId || tile.Tile] || null;
+  const hw = hwKey ? HW[hwKey] : null;
+  const flownCfgs = hw && w > 0 ? getFlownConfigs(w, hw.headers) : [];
+  const selCfg = typeof wall.selHdr === "number" ? flownCfgs[wall.selHdr] || null : null;
+  const suppCols = w > 0 ? getSupportedCols(w) : [];
+  const gnd = hw ? hw.ground : null;
+  const spineCount = gnd && gnd.spineH ? Math.floor(wallHmm / gnd.spineH) * suppCols.length : 0;
+  const sandbags = Math.ceil(totalLbs / 25);
+  const centerCols = w % 2 === 0 ? [w / 2, w / 2 + 1] : [(w + 1) / 2];
+  const totalRows = t + (showHalf ? ht : 0);
+  const brackets = computeBracketCounts(tile, w, totalRows);
+  const socaRows = computeSocaBreakdown(total1A);
+  return {
+    tile,
+    halfTile,
+    w,
+    t,
+    ht,
+    showHalf,
+    hasHalfRow,
+    halfDataAvailable,
+    showHalfWarning,
+    fullTiles,
+    halfTiles,
+    ready,
+    tpb,
+    sparePct,
+    fullSp,
+    halfSp,
+    wallWmm,
+    wallHmm,
+    wallWm,
+    wallHm,
+    pxW,
+    pxH,
+    pitchLabel,
+    totalLbs,
+    totalKg,
+    total3A,
+    total1A,
+    v1Eff,
+    kw3,
+    kw1,
+    wFrac,
+    hFrac,
+    tileLabel,
+    halfLabel,
+    summaryText,
+    hw,
+    flownCfgs,
+    selCfg,
+    suppCols,
+    gnd,
+    spineCount,
+    sandbags,
+    centerCols,
+    totalRows,
+    brackets,
+    socaRows
+  };
+}
+
+// ── Report overlay component ────────────────────────────────────────────────
+function ReportOverlay(props) {
+  const walls = props.walls;
+  const showName = props.showName;
+  const showInfo = props.showInfo;
+  const trailer = props.trailer;
+  const mode = props.mode;
+  const onModeChange = props.onModeChange;
+  const freight = props.freight;
+  const onClose = props.onClose;
+  const date = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric"
+  });
+  const rS = {
+    fontFamily: "Arial,sans-serif",
+    fontSize: "11pt",
+    color: "#1a1a2e",
+    maxWidth: "760px",
+    margin: "0 auto"
+  };
+  const h2S = {
+    fontSize: "8pt",
+    fontWeight: 700,
+    letterSpacing: "2px",
+    textTransform: "uppercase",
+    color: "#4455cc",
+    borderBottom: "1px solid #ddd",
+    paddingBottom: "3px",
+    margin: "18px 0 8px"
+  };
+  const tdA = {
+    padding: "4px 0",
+    borderBottom: "1px solid #f0f0f0",
+    fontSize: "10pt",
+    color: "#555"
+  };
+  const tdB = {
+    padding: "4px 8px",
+    borderBottom: "1px solid #f0f0f0",
+    fontSize: "10pt",
+    textAlign: "right",
+    fontWeight: 600
+  };
+  const tdC = {
+    padding: "4px 0 4px 12px",
+    borderBottom: "1px solid #f0f0f0",
+    fontSize: "9pt",
+    color: "#888"
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    id: "rpt-overlay",
+    style: {
+      position: "fixed",
+      top: 0,
+      left: 0,
+      width: "100%",
+      height: "100%",
+      background: "white",
+      zIndex: 9999,
+      overflowY: "auto"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    id: "rpt-controls",
+    className: "no-print",
+    style: {
+      background: "#1a1a2e",
+      padding: "12px 20px",
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      position: "sticky",
+      top: 0,
+      zIndex: 1,
+      flexWrap: "wrap",
+      gap: 10
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 10
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#8888aa",
+      fontSize: "12px"
+    }
+  }, "Use Ctrl+P (Win) or Cmd+P (Mac) to save as PDF"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      background: "#0f0f22",
+      borderRadius: 6,
+      padding: 2
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: function () {
+      onModeChange("client");
+    },
+    style: {
+      background: mode === "client" ? "#4455cc" : "transparent",
+      border: "none",
+      borderRadius: 5,
+      color: "white",
+      fontSize: "11px",
+      fontWeight: 600,
+      padding: "5px 12px",
+      cursor: "pointer"
+    }
+  }, "Client"), /*#__PURE__*/React.createElement("button", {
+    onClick: function () {
+      onModeChange("internal");
+    },
+    style: {
+      background: mode === "internal" ? "#4455cc" : "transparent",
+      border: "none",
+      borderRadius: 5,
+      color: "white",
+      fontSize: "11px",
+      fontWeight: 600,
+      padding: "5px 12px",
+      cursor: "pointer"
+    }
+  }, "Internal"))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: function () {
+      try {
+        window.print();
+      } catch (e) {}
+    },
+    style: {
+      background: "#4455cc",
+      border: "none",
+      borderRadius: 6,
+      color: "white",
+      fontSize: "12px",
+      padding: "6px 14px",
+      cursor: "pointer"
+    }
+  }, "Print / Save PDF"), /*#__PURE__*/React.createElement("button", {
+    onClick: onClose,
+    style: {
+      background: "#333",
+      border: "none",
+      borderRadius: 6,
+      color: "white",
+      fontSize: "12px",
+      padding: "6px 14px",
+      cursor: "pointer"
+    }
+  }, "Close"))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "32px 40px"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: rS
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      borderBottom: "3px solid #1a1a2e",
+      paddingBottom: "12px",
+      marginBottom: "20px"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: "20pt",
+      fontWeight: 800
+    }
+  }, mode === "internal" ? "LED Wall Rigging Summary (Internal)" : "LED Wall Configuration Report"), showName && /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: "14pt",
+      fontWeight: 700,
+      marginTop: "6px"
+    }
+  }, showName), showInfo && /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: "10pt",
+      color: "#555",
+      marginTop: "3px",
+      whiteSpace: "pre-wrap"
+    }
+  }, showInfo), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: "9pt",
+      color: "#888",
+      marginTop: "6px"
+    }
+  }, date)), walls.map(function (entry, wIdx) {
+    const d = entry.calc,
+      wall = entry.wall;
+    const wallLabel = wall.name && wall.name.trim() ? wall.name.trim() : "Wall " + (wIdx + 1);
+    const fullCaseInfo = findCaseInfo(d.tile);
+    const halfCaseInfo = d.showHalf ? findCaseInfo(d.halfTile) : null;
+    const fullTrailer = fullCaseInfo ? calcTrailerSpace(fullCaseInfo, d.fullSp.totalBoxes) : null;
+    const halfTrailer = d.showHalf && halfCaseInfo ? calcTrailerSpace(halfCaseInfo, d.halfSp.totalBoxes) : null;
+    return /*#__PURE__*/React.createElement("div", {
+      key: wall.id,
+      style: {
+        marginBottom: "28px",
+        pageBreakBefore: wIdx > 0 ? "always" : "auto"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: "15pt",
+        fontWeight: 800,
+        color: "#1a1a2e",
+        marginTop: wIdx > 0 ? "20px" : 0
+      }
+    }, wallLabel, " ", /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: "10pt",
+        fontWeight: 400,
+        color: "#888"
+      }
+    }, "(", wall.suppMode === "ground" ? "Ground Supported" : wall.suppMode === "flown" ? "Flown" : "Support mode not set", ")")), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: "10pt",
+        color: "#444",
+        marginTop: "4px"
+      }
+    }, d.tileLabel, d.showHalf ? " + " + d.halfLabel : "", " | ", d.w, " x ", d.t, d.showHalf ? " + " + d.w + " x " + d.ht + " half row" : ""), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr",
+        gap: "24px",
+        marginBottom: "16px",
+        marginTop: "10px"
+      }
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: h2S
+    }, "Physical Size"), /*#__PURE__*/React.createElement("table", {
+      style: {
+        width: "100%",
+        borderCollapse: "collapse"
+      }
+    }, /*#__PURE__*/React.createElement("tbody", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "Width"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.wFrac), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, Math.round(d.wallWmm).toLocaleString(), " mm")), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "Height"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.hFrac), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, Math.round(d.wallHmm).toLocaleString(), " mm")), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "Area"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, (d.wallWm * d.wallHm).toFixed(3), " m2"), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, (d.wallWm * 3.28084 * d.wallHm * 3.28084).toFixed(2), " ft2"))))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: h2S
+    }, "Resolution"), /*#__PURE__*/React.createElement("table", {
+      style: {
+        width: "100%",
+        borderCollapse: "collapse"
+      }
+    }, /*#__PURE__*/React.createElement("tbody", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "Horizontal"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.pxW.toLocaleString(), " px"), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    })), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "Vertical"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.pxH.toLocaleString(), " px"), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    })), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "Total"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, (d.pxW * d.pxH).toLocaleString(), " px"), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, (d.pxW * d.pxH / 1000000).toFixed(2), " MP")), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "Pixel Pitch"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.pitchLabel), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }))))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: h2S
+    }, "Weight"), /*#__PURE__*/React.createElement("table", {
+      style: {
+        width: "100%",
+        borderCollapse: "collapse"
+      }
+    }, /*#__PURE__*/React.createElement("tbody", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "Total (lbs)"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.totalLbs.toFixed(2), " #"), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    })), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "Total (kg)"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.totalKg.toFixed(1), " kg"), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }))))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: h2S
+    }, "Power Draw"), /*#__PURE__*/React.createElement("table", {
+      style: {
+        width: "100%",
+        borderCollapse: "collapse"
+      }
+    }, /*#__PURE__*/React.createElement("tbody", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "3-Phase @ ", V3, "v"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.total3A.toFixed(2), " A"), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, d.kw3.toFixed(2), " kW")), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "1-Phase @ ", d.v1Eff, "v"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.total1A.toFixed(2), " A"), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, d.kw1.toFixed(2), " kW")))))), /*#__PURE__*/React.createElement("div", {
+      style: h2S
+    }, "Shipping & Spares - ", d.tile.Tile, " (", d.tpb, "/box, ", d.sparePct, "% spare)"), /*#__PURE__*/React.createElement("table", {
+      style: {
+        width: "100%",
+        borderCollapse: "collapse"
+      }
+    }, /*#__PURE__*/React.createElement("tbody", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "Wall Tiles"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.fullTiles), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, d.fullSp.wallBoxes, " boxes")), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "Spare Tiles (", d.sparePct, "%)"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.fullSp.spares), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, d.fullSp.spareBoxes, " boxes")), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: {
+        ...tdA,
+        fontWeight: 700
+      }
+    }, "Subtotal"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.fullSp.grand, " tiles"), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, d.fullSp.totalBoxes, " boxes")))), d.showHalf && d.halfSp && d.halfTile && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: h2S
+    }, "Shipping & Spares - ", d.halfTile.Tile, " (", d.halfTile.Tiles_Per_Box, "/box, ", d.sparePct, "% spare)"), /*#__PURE__*/React.createElement("table", {
+      style: {
+        width: "100%",
+        borderCollapse: "collapse"
+      }
+    }, /*#__PURE__*/React.createElement("tbody", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "Wall Tiles"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.halfTiles), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, d.halfSp.wallBoxes, " boxes")), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "Spare Tiles (", d.sparePct, "%)"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.halfSp.spares), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, d.halfSp.spareBoxes, " boxes")), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: {
+        ...tdA,
+        fontWeight: 700
+      }
+    }, "Subtotal"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.halfSp.grand, " tiles"), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, d.halfSp.totalBoxes, " boxes"))))), mode === "internal" && (fullCaseInfo || d.showHalf && halfCaseInfo) && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: h2S
+    }, "Freight & Cases"), fullCaseInfo && /*#__PURE__*/React.createElement("table", {
+      style: {
+        width: "100%",
+        borderCollapse: "collapse"
+      }
+    }, /*#__PURE__*/React.createElement("tbody", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "Case Dimensions"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, fullCaseInfo.caseDimensions || "—"), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    })), fullTrailer && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "Trailer Length Used"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, formatFeetInches(fullTrailer.feet)), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, fullTrailer.casesPerRow, " cases/row")))), d.showHalf && halfCaseInfo && /*#__PURE__*/React.createElement("table", {
+      style: {
+        width: "100%",
+        borderCollapse: "collapse",
+        marginTop: "4px"
+      }
+    }, /*#__PURE__*/React.createElement("tbody", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "Half Case Dimensions"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, halfCaseInfo.caseDimensions || "—"), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    })), halfTrailer && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "Half Trailer Length Used"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, formatFeetInches(halfTrailer.feet)), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, halfTrailer.casesPerRow, " cases/row"))))), mode === "internal" && d.brackets && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: h2S
+    }, "Bracket Quantities (auto-calculated, 10% spare)"), /*#__PURE__*/React.createElement("table", {
+      style: {
+        width: "100%",
+        borderCollapse: "collapse"
+      }
+    }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: {
+        ...tdA,
+        fontWeight: 700
+      }
+    }, "Bracket type"), /*#__PURE__*/React.createElement("td", {
+      style: {
+        ...tdB,
+        fontWeight: 700
+      }
+    }, "Needed"), /*#__PURE__*/React.createElement("td", {
+      style: {
+        ...tdC,
+        fontWeight: 700
+      }
+    }, "Spare / Total"))), /*#__PURE__*/React.createElement("tbody", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, d.brackets.fourWayName), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.brackets.fourWayNeeded), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, "+", d.brackets.fourWaySpare, " spare = ", d.brackets.fourWayNeeded + d.brackets.fourWaySpare)), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, d.brackets.twoWayName), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.brackets.twoWayNeeded), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, "+", d.brackets.twoWaySpare, " spare = ", d.brackets.twoWayNeeded + d.brackets.twoWaySpare))))), mode === "internal" && d.socaRows && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: h2S
+    }, "SOCA Power Breakdown (", SOCA_BREAKER_AMPS, "A circuits, ", Math.round(SOCA_DERATE * 100), "% derate, ", SOCA_VOLTAGE, "V)"), /*#__PURE__*/React.createElement("table", {
+      style: {
+        width: "100%",
+        borderCollapse: "collapse"
+      }
+    }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: {
+        ...tdA,
+        fontWeight: 700
+      }
+    }, "Load"), /*#__PURE__*/React.createElement("td", {
+      style: {
+        ...tdB,
+        fontWeight: 700
+      }
+    }, "Amps"), /*#__PURE__*/React.createElement("td", {
+      style: {
+        ...tdC,
+        fontWeight: 700
+      }
+    }, "Circuits / Cables / Phase Spread"))), /*#__PURE__*/React.createElement("tbody", null, d.socaRows.map(function (r) {
+      return /*#__PURE__*/React.createElement("tr", {
+        key: r.pct
+      }, /*#__PURE__*/React.createElement("td", {
+        style: tdA
+      }, r.pct === 100 ? "100% (full white)" : r.pct + "%"), /*#__PURE__*/React.createElement("td", {
+        style: tdB
+      }, r.scenarioAmps.toFixed(1), " A"), /*#__PURE__*/React.createElement("td", {
+        style: tdC
+      }, r.circuits, " circuits / ", r.cables, " cables / ~", r.phaseSpread.toFixed(1), " per phase"));
+    })))), mode === "internal" && wall.suppMode && d.hw && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: h2S
+    }, "Structural Support - ", wall.suppMode === "flown" ? "Flown" : "Ground Supported"), wall.suppMode === "flown" && d.selCfg && /*#__PURE__*/React.createElement("table", {
+      style: {
+        width: "100%",
+        borderCollapse: "collapse"
+      }
+    }, /*#__PURE__*/React.createElement("tbody", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, d.selCfg.h.name), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.selCfg.qty), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, "+1 spare")), d.selCfg.center && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, d.selCfg.center.h.name), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, "1"), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, "+1 spare")))), wall.suppMode === "ground" && d.gnd && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: "9pt",
+        color: "#555",
+        marginBottom: "8px"
+      }
+    }, "Supported columns (", d.suppCols.length, " of ", d.w, "): ", d.suppCols.join(", ")), /*#__PURE__*/React.createElement("table", {
+      style: {
+        width: "100%",
+        borderCollapse: "collapse"
+      }
+    }, /*#__PURE__*/React.createElement("tbody", null, d.gnd.outrigger && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, d.gnd.outrigger.name), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.w), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    })), d.gnd.base && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, d.gnd.base.name), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.w), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    })), d.gnd.floor && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, d.gnd.floor.name), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.suppCols.length), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    })), d.gnd.spine && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, d.gnd.spine.name), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.spineCount), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    })), d.gnd.clamp && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, d.gnd.clamp.name), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.spineCount), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    })), d.gnd.carbonAdapter && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, d.gnd.carbonAdapter.name), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.spineCount), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    })), /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, "25 lb Sandbag - Ballast"), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, d.sandbags), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, d.sandbags * 25, " lbs total")))))), /*#__PURE__*/React.createElement("div", {
+      style: h2S
+    }, "Summary"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        background: "#f5f7ff",
+        border: "1px solid #c0c8f0",
+        borderRadius: "5px",
+        padding: "14px",
+        fontFamily: "monospace",
+        fontSize: "10pt",
+        lineHeight: 1.8,
+        whiteSpace: "pre-wrap"
+      }
+    }, d.summaryText));
+  }), mode === "internal" && freight && freight.rows.length > 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: "20px",
+      pageBreakBefore: "always"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: "15pt",
+      fontWeight: 800,
+      color: "#1a1a2e",
+      marginBottom: "6px"
+    }
+  }, "Truck Pack (Internal Only) — All Walls"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: "9pt",
+      color: "#888",
+      marginBottom: "10px"
+    }
+  }, "Trailer: ", trailer.lengthFt === 52.5 ? "53' dry van (52' 6\" usable)" : trailer.lengthFt + "' usable length", " x ", trailer.widthIn, "\" W x ", trailer.heightIn, "\" H interior", trailer.maxPayloadLbs ? ", max payload " + trailer.maxPayloadLbs.toLocaleString() + " lb" : ""), /*#__PURE__*/React.createElement("table", {
+    style: {
+      width: "100%",
+      borderCollapse: "collapse"
+    }
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+    style: {
+      ...tdA,
+      fontWeight: 700
+    }
+  }, "Product"), /*#__PURE__*/React.createElement("td", {
+    style: {
+      ...tdB,
+      fontWeight: 700
+    }
+  }, "Cases"), /*#__PURE__*/React.createElement("td", {
+    style: {
+      ...tdC,
+      fontWeight: 700
+    }
+  }, "Trailer Length"))), /*#__PURE__*/React.createElement("tbody", null, freight.rows.map(function (r, i) {
+    return /*#__PURE__*/React.createElement("tr", {
+      key: i
+    }, /*#__PURE__*/React.createElement("td", {
+      style: tdA
+    }, r.label), /*#__PURE__*/React.createElement("td", {
+      style: tdB
+    }, r.count), /*#__PURE__*/React.createElement("td", {
+      style: tdC
+    }, r.trailerSpace ? formatFeetInches(r.trailerSpace.feet) : "n/a"));
+  }))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: "10px",
+      fontSize: "10pt"
+    }
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "Total cases:"), " ", freight.totalCases), freight.totalWeight > 0 && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "Total weight (all cases):"), " ", freight.totalWeight.toLocaleString(), " lb"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, "Total trailer length used:"), " ", formatFeetInches(freight.totalFeet), " (", (freight.totalFeet / trailer.lengthFt * 100).toFixed(0), "% of one trailer)"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontWeight: 700,
+      marginTop: "6px",
+      color: freight.trailersNeeded > 1 ? "#c0392b" : "#1a1a2e"
+    }
+  }, "Trailers needed: ", freight.trailersNeeded, freight.weightIsBinding ? " (weight-limited)" : ""), freight.missing.length > 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#a86a00",
+      fontSize: "9pt",
+      marginTop: "6px"
+    }
+  }, "Case dimensions/packing data missing for: ", freight.missing.join(", "), " — excluded from the estimate above."))))));
+}
+
+// ── Small UI components ─────────────────────────────────────────────────────
+function Sect(props) {
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "#1a1a2e",
+      border: "1px solid #2a2a4a",
+      borderRadius: 10,
+      padding: "18px 22px",
+      marginBottom: 16
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#7c8cf8",
+      fontWeight: 700,
+      fontSize: 11,
+      letterSpacing: 2,
+      textTransform: "uppercase",
+      marginBottom: 14
+    }
+  }, props.title), props.children);
+}
+function Row(props) {
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "baseline",
+      marginBottom: 10
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#8888aa",
+      fontSize: 13
+    }
+  }, props.label), /*#__PURE__*/React.createElement("span", {
+    style: {
+      textAlign: "right"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#e8e8ff",
+      fontWeight: 600,
+      fontSize: 15
+    }
+  }, props.value), props.sub && /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#5555aa",
+      fontSize: 12,
+      marginLeft: 8
+    }
+  }, props.sub)));
+}
+function HwRow(props) {
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 8,
+      paddingBottom: 8,
+      borderBottom: "1px solid #1a1a3a"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#c8c8e8",
+      fontSize: 13,
+      flex: 1,
+      paddingRight: 12
+    }
+  }, props.label), /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#e8e8ff",
+      fontWeight: 700,
+      fontSize: 14,
+      minWidth: 28,
+      textAlign: "right"
+    }
+  }, props.qty), props.spare && /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#5a5a8a",
+      fontSize: 12,
+      marginLeft: 12,
+      minWidth: 60,
+      textAlign: "right"
+    }
+  }, props.spare, " spare"));
+}
+function Div() {
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      borderTop: "1px solid #2a2a4a",
+      margin: "10px 0"
+    }
+  });
+}
+function ColorPicker(props) {
+  const spec = props.value || {
+    type: "preset",
+    preset: "BLACK"
+  };
+  const onChange = props.onChange;
+  const [advanced, setAdvanced] = useState(spec.type === "custom");
+  const model = spec.type === "custom" ? spec.model || "rgb" : "rgb";
+  function pickPreset(name) {
+    onChange({
+      type: "preset",
+      preset: name
+    });
+  }
+  function switchModel(m) {
+    if (m === "rgb") onChange({
+      type: "custom",
+      model: "rgb",
+      r: 0,
+      g: 0,
+      b: 0
+    });else onChange({
+      type: "custom",
+      model: "cmy",
+      c: 0,
+      m: 0,
+      y: 0
+    });
+  }
+  function setCustomField(field, val) {
+    const next = Object.assign({}, spec, {
+      type: "custom",
+      model: model
+    });
+    next[field] = val;
+    onChange(next);
+  }
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 6,
+      flexWrap: "wrap",
+      marginBottom: 8
+    }
+  }, PIXELMAP_PRESET_ORDER.map(function (name) {
+    const sel = spec.type === "preset" && spec.preset === name;
+    return /*#__PURE__*/React.createElement("div", {
+      key: name,
+      onClick: function () {
+        setAdvanced(false);
+        pickPreset(name);
+      },
+      title: name,
+      style: {
+        width: 26,
+        height: 26,
+        borderRadius: 5,
+        background: PIXELMAP_PRESETS[name],
+        cursor: "pointer",
+        border: sel ? "2px solid #7c8cf8" : "1px solid #2a2a4a",
+        boxShadow: sel ? "0 0 0 2px rgba(124,140,248,0.35)" : "none"
+      }
+    });
+  })), /*#__PURE__*/React.createElement("button", {
+    onClick: function () {
+      setAdvanced(!advanced);
+      if (!advanced && spec.type !== "custom") onChange({
+        type: "custom",
+        model: "rgb",
+        r: 0,
+        g: 0,
+        b: 0
+      });
+    },
+    style: {
+      background: "transparent",
+      border: "none",
+      color: "#7c8cf8",
+      fontSize: 11,
+      padding: 0,
+      cursor: "pointer",
+      textDecoration: "underline"
+    }
+  }, advanced ? "Hide advanced" : "Advanced (custom RGB/CMY)"), advanced && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 8,
+      padding: "10px",
+      background: "#0f0f22",
+      borderRadius: 6,
+      border: "1px solid #2a2a4a"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      marginBottom: 8
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: function () {
+      switchModel("rgb");
+    },
+    style: {
+      flex: 1,
+      background: model === "rgb" ? "#1a2a3a" : "#12122a",
+      border: "1px solid " + (model === "rgb" ? "#2a4a6a" : "#2a2a4a"),
+      borderRadius: 5,
+      color: model === "rgb" ? "#6fafd0" : "#5a5a8a",
+      fontSize: 11,
+      fontWeight: 600,
+      padding: "5px 0",
+      cursor: "pointer"
+    }
+  }, "RGB"), /*#__PURE__*/React.createElement("button", {
+    onClick: function () {
+      switchModel("cmy");
+    },
+    style: {
+      flex: 1,
+      background: model === "cmy" ? "#1a2a3a" : "#12122a",
+      border: "1px solid " + (model === "cmy" ? "#2a4a6a" : "#2a2a4a"),
+      borderRadius: 5,
+      color: model === "cmy" ? "#6fafd0" : "#5a5a8a",
+      fontSize: 11,
+      fontWeight: 600,
+      padding: "5px 0",
+      cursor: "pointer"
+    }
+  }, "CMY")), model === "rgb" ? /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "grid",
+      gridTemplateColumns: "1fr 1fr 1fr",
+      gap: 8
+    }
+  }, ["r", "g", "b"].map(function (ch) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: ch
+    }, /*#__PURE__*/React.createElement("label", {
+      style: {
+        color: "#8888aa",
+        fontSize: 10,
+        display: "block",
+        marginBottom: 3,
+        textTransform: "uppercase"
+      }
+    }, ch), /*#__PURE__*/React.createElement("input", {
+      type: "number",
+      min: "0",
+      max: "255",
+      value: spec.type === "custom" ? spec[ch] == null ? 0 : spec[ch] : 0,
+      onChange: function (e) {
+        setCustomField(ch, clampByte(e.target.value));
+      },
+      style: {
+        width: "100%",
+        boxSizing: "border-box",
+        background: "#0f0f2a",
+        border: "1px solid #2a2a4a",
+        borderRadius: 5,
+        color: "#e8e8ff",
+        padding: "6px 6px",
+        fontSize: 13,
+        outline: "none"
+      }
+    }));
+  })) : /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "grid",
+      gridTemplateColumns: "1fr 1fr 1fr",
+      gap: 8
+    }
+  }, ["c", "m", "y"].map(function (ch) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: ch
+    }, /*#__PURE__*/React.createElement("label", {
+      style: {
+        color: "#8888aa",
+        fontSize: 10,
+        display: "block",
+        marginBottom: 3,
+        textTransform: "uppercase"
+      }
+    }, ch, " %"), /*#__PURE__*/React.createElement("input", {
+      type: "number",
+      min: "0",
+      max: "100",
+      value: spec.type === "custom" ? spec[ch] == null ? 0 : spec[ch] : 0,
+      onChange: function (e) {
+        setCustomField(ch, clampPct(e.target.value));
+      },
+      style: {
+        width: "100%",
+        boxSizing: "border-box",
+        background: "#0f0f2a",
+        border: "1px solid #2a2a4a",
+        borderRadius: 5,
+        color: "#e8e8ff",
+        padding: "6px 6px",
+        fontSize: 13,
+        outline: "none"
+      }
+    }));
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 10
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 22,
+      height: 22,
+      borderRadius: 4,
+      border: "1px solid #2a2a4a",
+      background: resolveColorSpec(spec)
+    }
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#5555aa",
+      fontSize: 11
+    }
+  }, "Preview: ", resolveColorSpec(spec)))));
+}
+
+// ── Pixel map export ─────────────────────────────────────────────────────
+const PIXELMAP_PALETTE = ["#e5484d", "#30a46c", "#3b82f6"]; // red, green, blue diagonal cycle (outline only)
+const PIXELMAP_MAX_DIM = 16384;
+const PIXELMAP_MAX_AREA = 60000000;
+const PIXELMAP_PRESETS = {
+  RED: "#ff0000",
+  GREEN: "#00cc00",
+  BLUE: "#0000ff",
+  CYAN: "#00cccc",
+  MAGENTA: "#cc00cc",
+  YELLOW: "#cccc00",
+  GREY: "#808080",
+  WHITE: "#ffffff",
+  BLACK: "#000000"
+};
+const PIXELMAP_PRESET_ORDER = ["BLACK", "WHITE", "GREY", "RED", "GREEN", "BLUE", "CYAN", "MAGENTA", "YELLOW"];
+const DEFAULT_BG_COLOR1 = {
+  type: "preset",
+  preset: "BLACK"
+};
+const DEFAULT_BG_COLOR2 = {
+  type: "preset",
+  preset: "WHITE"
+};
+function clampByte(n) {
+  n = Math.round(Number(n));
+  if (isNaN(n)) n = 0;
+  return Math.max(0, Math.min(255, n));
+}
+function clampPct(n) {
+  n = Math.round(Number(n));
+  if (isNaN(n)) n = 0;
+  return Math.max(0, Math.min(100, n));
+}
+function rgbToHex(r, g, b) {
+  return "#" + [r, g, b].map(function (v) {
+    return clampByte(v).toString(16).padStart(2, "0");
+  }).join("");
+}
+function hexToRgb(hex) {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || "");
+  if (!m) return {
+    r: 0,
+    g: 0,
+    b: 0
+  };
+  return {
+    r: parseInt(m[1], 16),
+    g: parseInt(m[2], 16),
+    b: parseInt(m[3], 16)
+  };
+}
+function resolveColorSpec(spec) {
+  if (!spec) return "#000000";
+  if (spec.type === "custom") {
+    if (spec.model === "cmy") {
+      const c = clampPct(spec.c) / 100,
+        m = clampPct(spec.m) / 100,
+        y = clampPct(spec.y) / 100;
+      return rgbToHex(255 * (1 - c), 255 * (1 - m), 255 * (1 - y));
+    }
+    return rgbToHex(spec.r, spec.g, spec.b);
+  }
+  return PIXELMAP_PRESETS[spec.preset] || "#000000";
+}
+function shadeHex(hex, amt) {
+  const {
+    r,
+    g,
+    b
+  } = hexToRgb(hex);
+  function adj(v) {
+    return amt >= 0 ? v + (255 - v) * amt : v * (1 + amt);
+  }
+  return rgbToHex(adj(r), adj(g), adj(b));
+}
+function textColorFor(hex) {
+  const {
+    r,
+    g,
+    b
+  } = hexToRgb(hex);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.6 ? "#111111" : "#ffffff";
+}
+function buildPixelMapRowHeights(tile, halfTile, t, ht, showHalf, halfPosition) {
+  const fullRows = [];
+  for (let r = 0; r < t; r++) fullRows.push(tile.Px_Tall);
+  if (!showHalf) return fullRows;
+  const halfRows = [];
+  for (let r = 0; r < ht; r++) halfRows.push(halfTile.Px_Tall);
+  return halfPosition === "top" ? halfRows.concat(fullRows) : fullRows.concat(halfRows);
+}
+function drawPixelMap(ctx, w, rowHeights, colWidth, resolutionLabel, wallName, bg) {
+  const mode = bg && bg.mode || "solid";
+  const colorA = bg && bg.colorA || "#000000";
+  const colorB = bg && bg.colorB || "#ffffff";
+  const shadeLight = bg && bg.shadeLight || colorA;
+  const shadeDark = bg && bg.shadeDark || colorA;
+  const colDigits = Math.max(2, String(w).length);
+  const rowDigits = Math.max(2, String(rowHeights.length).length);
+  let yAcc = 0;
+  for (let rIdx = 0; rIdx < rowHeights.length; rIdx++) {
+    const rowH = rowHeights[rIdx];
+    let xAcc = 0;
+    for (let c = 0; c < w; c++) {
+      const colorIdx = (rIdx + c) % 3;
+      const alt = (rIdx + c) % 2 === 0;
+      const fill = mode === "shades" ? alt ? shadeLight : shadeDark : mode === "twoColor" ? alt ? colorA : colorB : colorA;
+      ctx.fillStyle = fill;
+      ctx.fillRect(xAcc, yAcc, colWidth, rowH);
+      const bw = 1;
+      ctx.strokeStyle = PIXELMAP_PALETTE[colorIdx];
+      ctx.lineWidth = bw;
+      ctx.strokeRect(xAcc + bw / 2, yAcc + bw / 2, colWidth - bw, rowH - bw);
+      const fs = Math.max(8, Math.round(Math.min(colWidth, rowH) * 0.30));
+      ctx.fillStyle = textColorFor(fill);
+      ctx.font = "bold " + fs + "px Arial, sans-serif";
+      ctx.textBaseline = "top";
+      ctx.textAlign = "left";
+      ctx.fillText(String(c + 1).padStart(colDigits, "0"), xAcc + bw + Math.round(colWidth * 0.03), yAcc + bw + Math.round(rowH * 0.02));
+      ctx.textBaseline = "bottom";
+      ctx.textAlign = "right";
+      ctx.fillText(String(rIdx + 1).padStart(rowDigits, "0"), xAcc + colWidth - bw - Math.round(colWidth * 0.03), yAcc + rowH - bw - Math.round(rowH * 0.02));
+      xAcc += colWidth;
+    }
+    yAcc += rowH;
+  }
+  const totalW = colWidth * w;
+  const totalH = yAcc;
+  const shortSide = Math.min(totalW, totalH);
+  if (resolutionLabel) {
+    const fs = Math.max(16, Math.round(shortSide * 0.022));
+    ctx.font = "bold " + fs + "px Arial, sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    const textW = ctx.measureText(resolutionLabel).width;
+    const padX = Math.round(fs * 0.6),
+      padY = Math.round(fs * 0.45);
+    const boxW = textW + padX * 2,
+      boxH = fs + padY * 2;
+    const margin = Math.max(10, Math.round(shortSide * 0.012));
+    const bx = margin,
+      by = totalH - margin - boxH;
+    ctx.fillStyle = "rgba(0,0,0,0.7)";
+    ctx.fillRect(bx, by, boxW, boxH);
+    ctx.fillStyle = "#fff";
+    ctx.fillText(resolutionLabel, bx + padX, by + boxH / 2);
+  }
+  if (wallName && wallName.trim()) {
+    const fs = Math.max(20, Math.round(shortSide * 0.045));
+    ctx.font = "bold " + fs + "px Arial, sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    const textW = ctx.measureText(wallName).width;
+    const padX = Math.round(fs * 0.7),
+      padY = Math.round(fs * 0.5);
+    const boxW = textW + padX * 2,
+      boxH = fs + padY * 2;
+    const cx = totalW / 2,
+      cy = totalH / 2;
+    ctx.fillStyle = "rgba(0,0,0,0.7)";
+    ctx.fillRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
+    ctx.fillStyle = "#fff";
+    ctx.fillText(wallName, cx, cy);
+  }
+}
+
+// ── Main App ──────────────────────────────────────────────────────────────
+function newWall(id) {
+  return {
+    id: id,
+    name: "",
+    tIdx: 0,
+    wide: "",
+    heightVal: "",
+    suppMode: null,
+    selHdr: null,
+    sparePct: 10,
+    halfPosition: "bottom",
+    bgMode: "solid",
+    bgColor1: DEFAULT_BG_COLOR1,
+    bgColor2: DEFAULT_BG_COLOR2
+  };
+}
+
+// ── Single wall card ─────────────────────────────────────────────────────
+function WallCard(props) {
+  const wall = props.wall,
+    onUpdate = props.onUpdate,
+    onRemove = props.onRemove,
+    showRemove = props.showRemove;
+  const envFilter = props.envFilter,
+    groupedTiles = props.groupedTiles,
+    wallIndex = props.wallIndex,
+    activeTab = props.activeTab;
+  const [copied, setCopied] = useState(false);
+  const [pngBusy, setPngBusy] = useState(false);
+  const [pngError, setPngError] = useState(null);
+  const [pngResult, setPngResult] = useState(null);
+  const calc = computeWallCalc(wall);
+  const {
+    tile,
+    halfTile,
+    w,
+    t,
+    ht,
+    showHalf,
+    showHalfWarning,
+    fullTiles,
+    halfTiles,
+    ready,
+    tpb,
+    sparePct,
+    fullSp,
+    halfSp,
+    wallWmm,
+    wallHmm,
+    wallWm,
+    wallHm,
+    pxW,
+    pxH,
+    pitchLabel,
+    totalLbs,
+    totalKg,
+    total3A,
+    total1A,
+    v1Eff,
+    kw3,
+    kw1,
+    tileLabel,
+    halfLabel,
+    summaryText,
+    hw,
+    flownCfgs,
+    selCfg,
+    suppCols,
+    gnd,
+    spineCount,
+    sandbags,
+    centerCols,
+    brackets,
+    socaRows
+  } = calc;
+  const colGap = 2;
+  const colSz = w > 0 ? Math.max(13, Math.floor((508 - (w - 1) * colGap) / w)) : 28;
+  const colFs = Math.max(7, Math.min(10, colSz - 4));
+  const colItems = [];
+  for (let ci = 1; ci <= w; ci++) colItems.push(ci);
+  function slugId(str) {
+    return (str || "").toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "—";
+  }
+  const gearRows = function () {
+    const rows = [];
+    if (!ready) return rows;
+    rows.push({
+      id: tile.KbId || slugId(tile.Tile),
+      name: tile.Tile,
+      category: "Active Tile",
+      qty: fullTiles
+    });
+    if (showHalf && halfTile) rows.push({
+      id: halfTile.KbId || slugId(halfTile.Tile),
+      name: halfTile.Tile,
+      category: "Active Tile",
+      qty: halfTiles
+    });
+    if (fullSp && fullSp.spares > 0) rows.push({
+      id: tile.KbId || slugId(tile.Tile),
+      name: tile.Tile,
+      category: "Spare Tile",
+      qty: fullSp.spares
+    });
+    if (showHalf && halfSp && halfSp.spares > 0) rows.push({
+      id: halfTile.KbId || slugId(halfTile.Tile),
+      name: halfTile.Tile,
+      category: "Spare Tile",
+      qty: halfSp.spares
+    });
+    if (wall.suppMode === "flown" && selCfg) {
+      rows.push({
+        id: selCfg.h.pid || slugId(selCfg.h.name),
+        name: selCfg.h.name,
+        category: "Structural Support",
+        qty: selCfg.qty + 1
+      });
+      if (selCfg.center) rows.push({
+        id: selCfg.center.h.pid || slugId(selCfg.center.h.name),
+        name: selCfg.center.h.name,
+        category: "Structural Support",
+        qty: 2
+      });
+    }
+    if (wall.suppMode === "ground" && gnd) {
+      if (gnd.outrigger) rows.push({
+        id: gnd.outrigger.pid || slugId(gnd.outrigger.name),
+        name: gnd.outrigger.name,
+        category: "Structural Support",
+        qty: w
+      });
+      if (gnd.base) rows.push({
+        id: gnd.base.pid || slugId(gnd.base.name),
+        name: gnd.base.name,
+        category: "Structural Support",
+        qty: w
+      });
+      if (gnd.floor) rows.push({
+        id: gnd.floor.pid || slugId(gnd.floor.name),
+        name: gnd.floor.name,
+        category: "Structural Support",
+        qty: suppCols.length
+      });
+      if (gnd.spine) rows.push({
+        id: gnd.spine.pid || slugId(gnd.spine.name),
+        name: gnd.spine.name,
+        category: "Structural Support",
+        qty: spineCount
+      });
+      if (gnd.clamp) rows.push({
+        id: gnd.clamp.pid || slugId(gnd.clamp.name),
+        name: gnd.clamp.name,
+        category: "Structural Support",
+        qty: spineCount
+      });
+      if (gnd.carbonAdapter) rows.push({
+        id: gnd.carbonAdapter.pid || slugId(gnd.carbonAdapter.name),
+        name: gnd.carbonAdapter.name,
+        category: "Structural Support",
+        qty: spineCount
+      });
+      rows.push({
+        id: "SANDBAG25",
+        name: "25lbs Sandbag - Rigging",
+        category: "Structural Support",
+        qty: sandbags
+      });
+    }
+    if (brackets) {
+      rows.push({
+        id: brackets.fourWayPid,
+        name: brackets.fourWayName,
+        category: "Structural Support",
+        qty: brackets.fourWayNeeded + brackets.fourWaySpare
+      });
+      rows.push({
+        id: brackets.twoWayPid,
+        name: brackets.twoWayName,
+        category: "Structural Support",
+        qty: brackets.twoWayNeeded + brackets.twoWaySpare
+      });
+    }
+    return rows;
+  }();
+  const fullUrlRef = useRef(null);
+  useEffect(function () {
+    setPngResult(null);
+    setPngError(null);
+    if (fullUrlRef.current) {
+      URL.revokeObjectURL(fullUrlRef.current);
+      fullUrlRef.current = null;
+    }
+  }, [wall.tIdx, wall.wide, wall.heightVal, wall.halfPosition, wall.name, wall.bgMode, wall.bgColor1, wall.bgColor2]);
+  useEffect(function () {
+    return function () {
+      if (fullUrlRef.current) {
+        URL.revokeObjectURL(fullUrlRef.current);
+        fullUrlRef.current = null;
+      }
+    };
+  }, []);
+  function handleGeneratePixelMap() {
+    setPngError(null);
+    if (!ready) return;
+    if (pxW > PIXELMAP_MAX_DIM || pxH > PIXELMAP_MAX_DIM || pxW * pxH > PIXELMAP_MAX_AREA) {
+      setPngError("This wall is " + pxW.toLocaleString() + " x " + pxH.toLocaleString() + " px — too large to render as a single PNG in this browser. Try a smaller grid.");
+      return;
+    }
+    setPngBusy(true);
+    setPngResult(null);
+    setTimeout(function () {
+      try {
+        const rowHeights = buildPixelMapRowHeights(tile, halfTile, t, ht, showHalf, wall.halfPosition);
+        const canvas = document.createElement("canvas");
+        canvas.width = pxW;
+        canvas.height = pxH;
+        const ctx = canvas.getContext("2d");
+        const resolutionLabel = pxW.toLocaleString() + " x " + pxH.toLocaleString() + " px";
+        const bgMode = wall.bgMode || "solid";
+        const colorA = resolveColorSpec(wall.bgColor1 || DEFAULT_BG_COLOR1);
+        const colorB = resolveColorSpec(wall.bgColor2 || DEFAULT_BG_COLOR2);
+        const bgOptions = {
+          mode: bgMode,
+          colorA: colorA,
+          colorB: colorB,
+          shadeLight: shadeHex(colorA, 0.35),
+          shadeDark: shadeHex(colorA, -0.35)
+        };
+        drawPixelMap(ctx, w, rowHeights, tile.Px_Wide, resolutionLabel, wall.name, bgOptions);
+        canvas.toBlob(function (blob) {
+          if (!blob) {
+            setPngError("Could not render the image. Try again.");
+            setPngBusy(false);
+            return;
+          }
+          if (fullUrlRef.current) {
+            URL.revokeObjectURL(fullUrlRef.current);
+          }
+          const fullUrl = URL.createObjectURL(blob);
+          fullUrlRef.current = fullUrl;
+          setPngResult({
+            blob: blob,
+            fullUrl: fullUrl,
+            width: pxW,
+            height: pxH,
+            bytes: blob.size
+          });
+          setPngBusy(false);
+        }, "image/png");
+      } catch (e) {
+        setPngError("Something went wrong generating the image.");
+        setPngBusy(false);
+      }
+    }, 30);
+  }
+  function handleCopy() {
+    const ta = document.createElement("textarea");
+    ta.value = summaryText;
+    ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try {
+      document.execCommand("copy");
+    } catch (e) {}
+    document.body.removeChild(ta);
+    setCopied(true);
+    setTimeout(function () {
+      setCopied(false);
+    }, 2000);
+  }
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "#141428",
+      border: "1px solid #2a2a4a",
+      borderRadius: 14,
+      padding: "20px 18px",
+      marginBottom: 22
+    }
+  }, activeTab === "input" ? /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 10,
+      alignItems: "center",
+      marginBottom: 16
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: wall.name,
+    onChange: function (e) {
+      onUpdate({
+        name: e.target.value
+      });
+    },
+    placeholder: "Wall " + (wallIndex + 1) + " name (e.g. Upstage Wall)",
+    style: {
+      flex: 1,
+      background: "#0f0f2a",
+      border: "1px solid #2a2a4a",
+      borderRadius: 7,
+      color: "#fff",
+      fontSize: 15,
+      fontWeight: 700,
+      padding: "9px 12px",
+      outline: "none"
+    }
+  }), showRemove && /*#__PURE__*/React.createElement("button", {
+    onClick: onRemove,
+    title: "Remove wall",
+    style: {
+      background: "transparent",
+      border: "1px solid #4a2a2a",
+      color: "#cf6f6f",
+      width: 36,
+      height: 36,
+      borderRadius: 7,
+      cursor: "pointer",
+      fontSize: 16,
+      flexShrink: 0
+    }
+  }, "✕")) : /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 16,
+      color: "#7c8cf8",
+      fontWeight: 700,
+      fontSize: 14
+    }
+  }, wall.name && wall.name.trim() || "Wall " + (wallIndex + 1)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: activeTab === "input" ? "block" : "none"
+    }
+  }, /*#__PURE__*/React.createElement(Sect, {
+    title: "Tile Configuration"
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 14
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 6
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    style: {
+      color: "#8888aa",
+      fontSize: 12
+    }
+  }, "Tile Type"), /*#__PURE__*/React.createElement("select", {
+    value: envFilter,
+    onChange: props.onEnvFilterChange,
+    style: {
+      background: "#0f0f2a",
+      border: "1px solid #2a2a4a",
+      borderRadius: 6,
+      color: "#8888aa",
+      fontSize: 11,
+      padding: "4px 8px",
+      outline: "none"
+    }
+  }, /*#__PURE__*/React.createElement("option", {
+    value: "ALL"
+  }, "All Environments"), /*#__PURE__*/React.createElement("option", {
+    value: "INDOOR"
+  }, "Indoor"), /*#__PURE__*/React.createElement("option", {
+    value: "OUTDOOR"
+  }, "Outdoor"))), /*#__PURE__*/React.createElement("select", {
+    value: wall.tIdx,
+    onChange: function (e) {
+      onUpdate({
+        tIdx: Number(e.target.value),
+        suppMode: null,
+        selHdr: null
+      });
+    },
+    style: {
+      width: "100%",
+      background: "#0f0f2a",
+      border: "1px solid #2a2a4a",
+      borderRadius: 7,
+      color: "#e8e8ff",
+      padding: "10px 12px",
+      fontSize: 14,
+      outline: "none"
+    }
+  }, groupedTiles.map(function (g) {
+    return /*#__PURE__*/React.createElement("optgroup", {
+      key: g.manufacturer,
+      label: g.manufacturer
+    }, g.items.map(function (it) {
+      return /*#__PURE__*/React.createElement("option", {
+        key: it.idx,
+        value: it.idx
+      }, it.ti.Tile);
+    }));
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      marginTop: 8,
+      flexWrap: "wrap",
+      alignItems: "center"
+    }
+  }, tile.Environment ? /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 11,
+      fontWeight: 700,
+      padding: "3px 9px",
+      borderRadius: 20,
+      background: /OUTDOOR/.test(tile.Environment) ? "#0f1a0f" : "#12122a",
+      color: /OUTDOOR/.test(tile.Environment) ? "#6fcf6f" : "#7c8cf8",
+      border: "1px solid " + (/OUTDOOR/.test(tile.Environment) ? "#2a4a2a" : "#2a2a4a")
+    }
+  }, tile.Environment) : /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 11,
+      color: "#5555aa"
+    }
+  }, "Environment not specified"), tile.IP && /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 11,
+      fontWeight: 700,
+      padding: "3px 9px",
+      borderRadius: 20,
+      background: "#0f1a22",
+      color: "#6fafd0",
+      border: "1px solid #1a3a4a"
+    }
+  }, tile.IP), tile.Nits && /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 11,
+      color: "#8888aa"
+    }
+  }, tile.Nits.toLocaleString(), " nits"))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "grid",
+      gridTemplateColumns: "1fr 1fr 1fr",
+      gap: 12
+    }
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    style: {
+      color: "#8888aa",
+      fontSize: 12,
+      display: "block",
+      marginBottom: 6
+    }
+  }, "Tiles Wide"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    min: "1",
+    value: wall.wide,
+    onChange: function (e) {
+      onUpdate({
+        wide: e.target.value
+      });
+    },
+    placeholder: "0",
+    style: {
+      width: "100%",
+      boxSizing: "border-box",
+      background: "#0f0f2a",
+      border: "1px solid #2a2a4a",
+      borderRadius: 7,
+      color: "#e8e8ff",
+      padding: "10px 12px",
+      fontSize: 16,
+      outline: "none"
+    }
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    style: {
+      color: "#8888aa",
+      fontSize: 12,
+      display: "block",
+      marginBottom: 6
+    }
+  }, "Tiles Tall"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    min: "0",
+    step: "0.5",
+    value: wall.heightVal,
+    onChange: function (e) {
+      onUpdate({
+        heightVal: e.target.value
+      });
+    },
+    placeholder: "0",
+    style: {
+      width: "100%",
+      boxSizing: "border-box",
+      background: "#0f0f2a",
+      border: "1px solid #2a2a4a",
+      borderRadius: 7,
+      color: "#e8e8ff",
+      padding: "10px 12px",
+      fontSize: 16,
+      outline: "none"
+    }
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    style: {
+      color: "#8888aa",
+      fontSize: 12,
+      display: "block",
+      marginBottom: 6
+    }
+  }, "Spare %"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    min: "0",
+    step: "1",
+    value: wall.sparePct,
+    onChange: function (e) {
+      onUpdate({
+        sparePct: e.target.value
+      });
+    },
+    style: {
+      width: "100%",
+      boxSizing: "border-box",
+      background: "#0f0f2a",
+      border: "1px solid #2a2a4a",
+      borderRadius: 7,
+      color: "#e8e8ff",
+      padding: "10px 12px",
+      fontSize: 16,
+      outline: "none"
+    }
+  }))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#5555aa",
+      fontSize: 11,
+      marginTop: 8
+    }
+  }, "Tip: enter a half-step like ", w > 0 ? w : 4, ".5 in Tiles Tall to add one half-tile row on top of the full rows."), showHalfWarning && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 8,
+      color: "#cf6f6f",
+      fontSize: 12,
+      padding: "8px 12px",
+      background: "#1a0f0f",
+      borderRadius: 6
+    }
+  }, "This product has no half-tile data — enter a whole number of rows."), fullTiles > 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 14,
+      color: "#5555aa",
+      fontSize: 12,
+      textAlign: "center"
+    }
+  }, w, " x ", t, showHalf ? " + " + w + " x " + ht + " half row" : "", " = ", /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#7c8cf8",
+      fontWeight: 700
+    }
+  }, fullTiles.toLocaleString(), showHalf ? " full + " + halfTiles.toLocaleString() + " half" : "", " tiles")))), ready && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: activeTab === "r2" ? "block" : "none"
+    }
+  }, (tile.CtnaInventory != null || showHalf && halfTile && halfTile.CtnaInventory != null) && /*#__PURE__*/React.createElement(Sect, {
+    title: "Inventory Check"
+  }, tile.CtnaInventory != null && function () {
+    const short = fullSp.grand > tile.CtnaInventory;
+    return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center"
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        color: "#c8c8e8",
+        fontSize: 13
+      }
+    }, tileLabel, " needed (incl. spares)"), /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontWeight: 700,
+        fontSize: 14,
+        color: short ? "#cf6f6f" : "#6fcf6f"
+      }
+    }, fullSp.grand, " / ", tile.CtnaInventory)), short && /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "#cf6f6f",
+        fontSize: 12,
+        marginTop: 4
+      }
+    }, "Short by ", fullSp.grand - tile.CtnaInventory, " ", tileLabel, " tiles."));
+  }(), showHalf && halfTile && halfTile.CtnaInventory != null && function () {
+    const short = halfSp.grand > halfTile.CtnaInventory;
+    return /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginTop: tile.CtnaInventory != null ? 12 : 0
+      }
+    }, tile.CtnaInventory != null && /*#__PURE__*/React.createElement(Div, null), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginTop: tile.CtnaInventory != null ? 10 : 0
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        color: "#c8c8e8",
+        fontSize: 13
+      }
+    }, halfLabel, " needed (incl. spares)"), /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontWeight: 700,
+        fontSize: 14,
+        color: short ? "#cf6f6f" : "#6fcf6f"
+      }
+    }, halfSp.grand, " / ", halfTile.CtnaInventory)), short && /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "#cf6f6f",
+        fontSize: 12,
+        marginTop: 4
+      }
+    }, "Short by ", halfSp.grand - halfTile.CtnaInventory, " ", halfLabel, " tiles."));
+  }())), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: activeTab === "led" ? "block" : "none"
+    }
+  }, /*#__PURE__*/React.createElement(Sect, {
+    title: "Physical Size"
+  }, /*#__PURE__*/React.createElement(Row, {
+    label: "Width",
+    value: calc.wFrac,
+    sub: Math.round(wallWmm).toLocaleString() + " mm"
+  }), /*#__PURE__*/React.createElement(Row, {
+    label: "Height",
+    value: calc.hFrac,
+    sub: Math.round(wallHmm).toLocaleString() + " mm"
+  }), /*#__PURE__*/React.createElement(Row, {
+    label: "Area",
+    value: (wallWm * wallHm).toFixed(3) + " m2",
+    sub: (wallWm * 3.28084 * wallHm * 3.28084).toFixed(2) + " ft2"
+  })), /*#__PURE__*/React.createElement(Sect, {
+    title: "Resolution"
+  }, /*#__PURE__*/React.createElement(Row, {
+    label: "Horizontal",
+    value: pxW.toLocaleString() + " px"
+  }), /*#__PURE__*/React.createElement(Row, {
+    label: "Vertical",
+    value: pxH.toLocaleString() + " px"
+  }), /*#__PURE__*/React.createElement(Row, {
+    label: "Total Pixels",
+    value: (pxW * pxH).toLocaleString() + " px",
+    sub: (pxW * pxH / 1000000).toFixed(2) + " MP"
+  }), /*#__PURE__*/React.createElement(Row, {
+    label: "Pixel Pitch",
+    value: pitchLabel
+  })), /*#__PURE__*/React.createElement(Sect, {
+    title: "Weight"
+  }, /*#__PURE__*/React.createElement(Row, {
+    label: "Total (lbs)",
+    value: totalLbs.toFixed(2) + "#"
+  }), /*#__PURE__*/React.createElement(Row, {
+    label: "Total (kg)",
+    value: totalKg.toFixed(1) + " kg"
+  })), /*#__PURE__*/React.createElement(Sect, {
+    title: "Power Draw"
+  }, /*#__PURE__*/React.createElement(Row, {
+    label: "3-Phase @ " + V3 + "v",
+    value: total3A.toFixed(2) + " A",
+    sub: kw3.toFixed(2) + " kW"
+  }), /*#__PURE__*/React.createElement(Row, {
+    label: "1-Phase @ " + v1Eff + "v",
+    value: total1A.toFixed(2) + " A",
+    sub: kw1.toFixed(2) + " kW"
+  })), socaRows && /*#__PURE__*/React.createElement(Sect, {
+    title: "Power Distribution (SOCA)"
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#5555aa",
+      fontSize: 11,
+      marginBottom: 10
+    }
+  }, SOCA_BREAKER_AMPS, "A circuits, ", Math.round(SOCA_DERATE * 100), "% derate, ", SOCA_VOLTAGE, "V single-phase"), socaRows.map(function (r) {
+    return /*#__PURE__*/React.createElement(Row, {
+      key: r.pct,
+      label: r.pct === 100 ? "100% (full white)" : r.pct + "% load",
+      value: r.circuits + " circuits",
+      sub: r.cables + " cables · ~" + r.phaseSpread.toFixed(1) + "/phase"
+    });
+  })), /*#__PURE__*/React.createElement(Sect, {
+    title: "Shipping & Spares"
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#7c8cf8",
+      fontSize: 11,
+      fontWeight: 700,
+      letterSpacing: 1,
+      textTransform: "uppercase",
+      marginBottom: 8
+    }
+  }, tile.Tile, " ", /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#5555aa",
+      fontWeight: 400
+    }
+  }, "(", tpb, " per box, ", sparePct, "% spare)")), /*#__PURE__*/React.createElement(Row, {
+    label: "Wall Tiles",
+    value: fullTiles.toLocaleString(),
+    sub: fullSp.wallBoxes + " box" + (fullSp.wallBoxes !== 1 ? "es" : "")
+  }), /*#__PURE__*/React.createElement(Row, {
+    label: "Spare Tiles",
+    value: fullSp.spares.toLocaleString(),
+    sub: fullSp.spareBoxes + " box" + (fullSp.spareBoxes !== 1 ? "es" : "")
+  }), /*#__PURE__*/React.createElement(Div, null), /*#__PURE__*/React.createElement(Row, {
+    label: "Full Subtotal",
+    value: fullSp.grand.toLocaleString(),
+    sub: fullSp.totalBoxes + " box" + (fullSp.totalBoxes !== 1 ? "es" : "")
+  }), showHalf && halfSp && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      borderTop: "1px solid #2a2a4a",
+      margin: "14px 0 10px"
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#7c8cf8",
+      fontSize: 11,
+      fontWeight: 700,
+      letterSpacing: 1,
+      textTransform: "uppercase",
+      marginBottom: 8
+    }
+  }, halfTile.Tile, " ", /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#5555aa",
+      fontWeight: 400
+    }
+  }, "(", halfTile.Tiles_Per_Box, " per box, ", sparePct, "% spare)")), /*#__PURE__*/React.createElement(Row, {
+    label: "Wall Tiles",
+    value: halfTiles.toLocaleString(),
+    sub: halfSp.wallBoxes + " box" + (halfSp.wallBoxes !== 1 ? "es" : "")
+  }), /*#__PURE__*/React.createElement(Row, {
+    label: "Spare Tiles",
+    value: halfSp.spares.toLocaleString(),
+    sub: halfSp.spareBoxes + " box" + (halfSp.spareBoxes !== 1 ? "es" : "")
+  }), /*#__PURE__*/React.createElement(Div, null), /*#__PURE__*/React.createElement(Row, {
+    label: "Half Subtotal",
+    value: halfSp.grand.toLocaleString(),
+    sub: halfSp.totalBoxes + " box" + (halfSp.totalBoxes !== 1 ? "es" : "")
+  }))), function () {
+    const fullCaseInfo = findCaseInfo(tile);
+    const halfCaseInfo = showHalf ? findCaseInfo(halfTile) : null;
+    if (!fullCaseInfo && !(showHalf && halfCaseInfo)) return null;
+    const fullTrailer = fullCaseInfo ? calcTrailerSpace(fullCaseInfo, fullSp.totalBoxes) : null;
+    const halfTrailer = showHalf && halfCaseInfo ? calcTrailerSpace(halfCaseInfo, halfSp.totalBoxes) : null;
+    return /*#__PURE__*/React.createElement(Sect, {
+      title: "Freight & Cases"
+    }, fullCaseInfo && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "#7c8cf8",
+        fontSize: 11,
+        fontWeight: 700,
+        letterSpacing: 1,
+        textTransform: "uppercase",
+        marginBottom: 8
+      }
+    }, tileLabel, " Cases"), /*#__PURE__*/React.createElement(Row, {
+      label: "Cases Needed",
+      value: fullSp.totalBoxes,
+      sub: fullCaseInfo.tilesPerCase + " tiles/case"
+    }), /*#__PURE__*/React.createElement(Row, {
+      label: "Case Dimensions",
+      value: fullCaseInfo.caseDimensions || "—"
+    }), fullCaseInfo.caseWeightFullLbs && /*#__PURE__*/React.createElement(Row, {
+      label: "Total Shipping Weight",
+      value: (fullSp.totalBoxes * fullCaseInfo.caseWeightFullLbs).toLocaleString() + " lbs",
+      sub: fullCaseInfo.caseWeightFullLbs + " lbs/case"
+    }), fullTrailer && /*#__PURE__*/React.createElement(Row, {
+      label: "Trailer Length Used",
+      value: formatFeetInches(fullTrailer.feet),
+      sub: fullTrailer.casesPerRow + " cases/row"
+    }), fullCaseInfo.perRowInTrailer && /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "#5555aa",
+        fontSize: 11,
+        marginTop: 8
+      }
+    }, "Packing note: ", fullCaseInfo.perRowInTrailer), !fullTrailer && /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "#5555aa",
+        fontSize: 11,
+        marginTop: 8
+      }
+    }, "Trailer footage not available for this packing pattern.")), !fullCaseInfo && /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "#5555aa",
+        fontSize: 12
+      }
+    }, "Case data not available for ", tileLabel, " yet."), showHalf && /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginTop: 16
+      }
+    }, /*#__PURE__*/React.createElement(Div, null), /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "#7c8cf8",
+        fontSize: 11,
+        fontWeight: 700,
+        letterSpacing: 1,
+        textTransform: "uppercase",
+        marginBottom: 8,
+        marginTop: 12
+      }
+    }, halfLabel, " Cases"), halfCaseInfo ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(Row, {
+      label: "Cases Needed",
+      value: halfSp.totalBoxes,
+      sub: halfCaseInfo.tilesPerCase + " tiles/case"
+    }), /*#__PURE__*/React.createElement(Row, {
+      label: "Case Dimensions",
+      value: halfCaseInfo.caseDimensions || "—"
+    }), halfCaseInfo.caseWeightFullLbs && /*#__PURE__*/React.createElement(Row, {
+      label: "Total Shipping Weight",
+      value: (halfSp.totalBoxes * halfCaseInfo.caseWeightFullLbs).toLocaleString() + " lbs",
+      sub: halfCaseInfo.caseWeightFullLbs + " lbs/case"
+    }), halfTrailer && /*#__PURE__*/React.createElement(Row, {
+      label: "Trailer Length Used",
+      value: formatFeetInches(halfTrailer.feet),
+      sub: halfTrailer.casesPerRow + " cases/row"
+    }), halfCaseInfo.perRowInTrailer && /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "#5555aa",
+        fontSize: 11,
+        marginTop: 8
+      }
+    }, "Packing note: ", halfCaseInfo.perRowInTrailer), !halfTrailer && /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "#5555aa",
+        fontSize: 11,
+        marginTop: 8
+      }
+    }, "Trailer footage not available for this packing pattern.")) : /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "#5555aa",
+        fontSize: 12
+      }
+    }, "Case data not available for ", halfLabel, " yet.")), /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "#3a3a6a",
+        fontSize: 10,
+        marginTop: 12
+      }
+    }, "See the Freight tab for the combined total across all walls."));
+  }()), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: activeTab === "input" ? "block" : "none"
+    }
+  }, /*#__PURE__*/React.createElement(Sect, {
+    title: "Structural Support"
+  }, function () {
+    const totalRows = t + (showHalf ? ht : 0);
+    const hangLimit = tile.MaxHang,
+      stackLimit = tile.MaxStack;
+    if (hangLimit == null && stackLimit == null) return null;
+    const hangExceeded = hangLimit != null && totalRows > hangLimit;
+    const stackExceeded = stackLimit != null && totalRows > stackLimit;
+    return /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginBottom: 14,
+        padding: "10px 12px",
+        borderRadius: 8,
+        background: "#0d1520",
+        border: "1px solid #1a2a3a"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "#7c8cf8",
+        fontSize: 11,
+        fontWeight: 700,
+        letterSpacing: 1,
+        textTransform: "uppercase",
+        marginBottom: 6
+      }
+    }, "Published Limits"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 18,
+        fontSize: 12,
+        color: "#8888aa",
+        flexWrap: "wrap"
+      }
+    }, hangLimit != null && /*#__PURE__*/React.createElement("span", null, "Max Hang (Flown): ", /*#__PURE__*/React.createElement("span", {
+      style: {
+        color: hangExceeded && wall.suppMode === "flown" ? "#cf6f6f" : "#c8c8e8",
+        fontWeight: 700
+      }
+    }, hangLimit, " tiles")), stackLimit != null && /*#__PURE__*/React.createElement("span", null, "Max Stack (Ground): ", /*#__PURE__*/React.createElement("span", {
+      style: {
+        color: stackExceeded && wall.suppMode === "ground" ? "#cf6f6f" : "#c8c8e8",
+        fontWeight: 700
+      }
+    }, stackLimit, " tiles"))), tile.MaxStackNote && /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "#5555aa",
+        fontSize: 11,
+        marginTop: 6
+      }
+    }, tile.MaxStackNote), wall.suppMode === "flown" && hangExceeded && /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "#cf6f6f",
+        fontSize: 12,
+        marginTop: 8,
+        fontWeight: 600
+      }
+    }, "⚠ Wall is ", totalRows, " tiles tall — exceeds this tile's ", hangLimit, "-tile max hang rating for flown installs."), wall.suppMode === "ground" && stackExceeded && /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "#cf6f6f",
+        fontSize: 12,
+        marginTop: 8,
+        fontWeight: 600
+      }
+    }, "⚠ Wall is ", totalRows, " tiles tall — exceeds this tile's ", stackLimit, "-tile max stack rating for ground support."));
+  }(), brackets && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 14,
+      padding: "10px 12px",
+      borderRadius: 8,
+      background: "#0d1520",
+      border: "1px solid #1a2a3a"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#7c8cf8",
+      fontSize: 11,
+      fontWeight: 700,
+      letterSpacing: 1,
+      textTransform: "uppercase",
+      marginBottom: 8
+    }
+  }, "CB Bracket Counts (auto-calculated, 10% spare)"), /*#__PURE__*/React.createElement(HwRow, {
+    label: brackets.fourWayName,
+    qty: brackets.fourWayNeeded,
+    spare: brackets.fourWaySpare
+  }), /*#__PURE__*/React.createElement(HwRow, {
+    label: brackets.twoWayName,
+    qty: brackets.twoWayNeeded,
+    spare: brackets.twoWaySpare
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#5555aa",
+      fontSize: 11,
+      marginTop: 6
+    }
+  }, "Derived from the ", w, "-wide x ", t + (showHalf ? ht : 0), "-tall point grid — same rule for flown or ground.")), !hw && /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#5555aa",
+      fontSize: 13
+    }
+  }, "Hardware not yet defined for ", tile.Tile, "."), hw && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#8888aa",
+      fontSize: 12,
+      marginBottom: 12
+    }
+  }, "Select installation method:"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 10,
+      marginBottom: 16
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    onClick: function () {
+      onUpdate({
+        suppMode: wall.suppMode === "flown" ? null : "flown",
+        selHdr: null
+      });
+    },
+    style: {
+      flex: 1,
+      padding: "12px 16px",
+      background: wall.suppMode === "flown" ? "#1a1a38" : "#12122a",
+      border: "1px solid " + (wall.suppMode === "flown" ? "#7c8cf8" : "#2a2a4a"),
+      borderRadius: 8,
+      cursor: "pointer",
+      textAlign: "center",
+      userSelect: "none"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: wall.suppMode === "flown" ? "#e8e8ff" : "#8888aa",
+      fontWeight: 700,
+      fontSize: 13
+    }
+  }, "Flown"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#5555aa",
+      fontSize: 11,
+      marginTop: 3
+    }
+  }, "Rigged from overhead")), /*#__PURE__*/React.createElement("div", {
+    onClick: function () {
+      onUpdate({
+        suppMode: wall.suppMode === "ground" ? null : "ground",
+        selHdr: null
+      });
+    },
+    style: {
+      flex: 1,
+      padding: "12px 16px",
+      background: wall.suppMode === "ground" ? "#1a1a38" : "#12122a",
+      border: "1px solid " + (wall.suppMode === "ground" ? "#7c8cf8" : "#2a2a4a"),
+      borderRadius: 8,
+      cursor: "pointer",
+      textAlign: "center",
+      userSelect: "none"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: wall.suppMode === "ground" ? "#e8e8ff" : "#8888aa",
+      fontWeight: 700,
+      fontSize: 13
+    }
+  }, "Ground Supported"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#5555aa",
+      fontSize: 11,
+      marginTop: 3
+    }
+  }, "Floor-based structure"))), wall.suppMode === "flown" && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#8888aa",
+      fontSize: 12,
+      marginBottom: 10
+    }
+  }, "Select header configuration:"), flownCfgs.map(function (cfg, i) {
+    const sel = wall.selHdr === i;
+    const tag = cfg.h.tag ? " [" + cfg.h.tag + "]" : "";
+    const ctr = cfg.center ? " + 1x " + cfg.center.h.n + "x center" : "";
+    const rem = !cfg.sym && cfg.rem ? " (" + cfg.rem + " col remainder)" : "";
+    return /*#__PURE__*/React.createElement("div", {
+      key: i,
+      onClick: function () {
+        onUpdate({
+          selHdr: i
+        });
+      },
+      style: {
+        border: "1px solid " + (sel ? "#7c8cf8" : "#2a2a4a"),
+        borderRadius: 8,
+        padding: "12px 14px",
+        marginBottom: 8,
+        cursor: "pointer",
+        background: sel ? "#1a1a38" : "#12122a"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        justifyContent: "space-between"
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        color: sel ? "#e8e8ff" : "#aaaacc",
+        fontWeight: 600,
+        fontSize: 13
+      }
+    }, cfg.h.name + tag), /*#__PURE__*/React.createElement("span", {
+      style: {
+        color: cfg.sym ? "#6fcf6f" : "#cf6f6f",
+        fontSize: 11,
+        fontWeight: 700
+      }
+    }, cfg.sym ? "Symmetric" : "Asymmetric")), /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: "#5555aa",
+        fontSize: 12,
+        marginTop: 4
+      }
+    }, cfg.qty + "x " + cfg.h.n + "x" + ctr + rem));
+  }), selCfg && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 16,
+      background: "#0d1520",
+      borderRadius: 8,
+      padding: "14px 16px"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#7c8cf8",
+      fontSize: 11,
+      fontWeight: 700,
+      letterSpacing: 2,
+      textTransform: "uppercase",
+      marginBottom: 12
+    }
+  }, "Hardware List - Flown"), /*#__PURE__*/React.createElement(HwRow, {
+    label: selCfg.h.name,
+    qty: selCfg.qty,
+    spare: "1"
+  }), selCfg.center && /*#__PURE__*/React.createElement(HwRow, {
+    label: selCfg.center.h.name,
+    qty: 1,
+    spare: "1"
+  })), !gnd && !hw.mustFly && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 12,
+      color: "#7c6f2a",
+      fontSize: 12,
+      padding: "8px 12px",
+      background: "#1a1a10",
+      borderRadius: 6
+    }
+  }, "Ground support uses a pipe/cheeseboro system - calculate manually.")), wall.suppMode === "ground" && hw.mustFly && /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#cf6f6f",
+      fontSize: 13,
+      padding: "10px 12px",
+      background: "#1a0f0f",
+      borderRadius: 6,
+      border: "1px solid #4a2a2a"
+    }
+  }, "The ", tileLabel, " does not accommodate ground support. This tile must be flown."), wall.suppMode === "ground" && !hw.mustFly && !gnd && /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#7c6f2a",
+      fontSize: 13,
+      padding: "8px 12px",
+      background: "#1a1a10",
+      borderRadius: 6
+    }
+  }, "Ground support for ", tile.Tile, " uses a pipe/cheeseboro system - calculate manually."), wall.suppMode === "ground" && !hw.mustFly && gnd && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 14
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#8888aa",
+      fontSize: 12,
+      marginBottom: 8
+    }
+  }, "Supported columns (", suppCols.length, " of ", w, "):"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: colGap,
+      flexWrap: "nowrap",
+      overflowX: "auto",
+      paddingBottom: 4
+    }
+  }, colItems.map(function (col) {
+    const sup = suppCols.indexOf(col) >= 0;
+    const ctr = centerCols.indexOf(col) >= 0;
+    const bg = !sup ? "#1a1a2e" : ctr ? "#f0b429" : "#7c8cf8";
+    const bdr = !sup ? "#2a2a4a" : ctr ? "#f0b429" : "#7c8cf8";
+    const clr = !sup ? "#333344" : ctr ? "#1a1200" : "#fff";
+    return /*#__PURE__*/React.createElement("div", {
+      key: col,
+      style: {
+        width: colSz,
+        minWidth: colSz,
+        height: colSz,
+        borderRadius: 3,
+        background: bg,
+        border: "1px solid " + bdr,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: colFs,
+        color: clr,
+        fontWeight: sup ? 700 : 400,
+        flexShrink: 0
+      }
+    }, col);
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 16,
+      marginTop: 8,
+      flexWrap: "wrap"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 6
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 12,
+      height: 12,
+      borderRadius: 2,
+      background: "#7c8cf8"
+    }
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#8888aa",
+      fontSize: 11
+    }
+  }, "Supported (", suppCols.length, ")")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 6
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 12,
+      height: 12,
+      borderRadius: 2,
+      background: "#f0b429"
+    }
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#8888aa",
+      fontSize: 11
+    }
+  }, "Center (", centerCols.length, ")")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 6
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 12,
+      height: 12,
+      borderRadius: 2,
+      background: "#1a1a2e",
+      border: "1px solid #2a2a4a"
+    }
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#8888aa",
+      fontSize: 11
+    }
+  }, "Unsupported (", w - suppCols.length, ")")))), /*#__PURE__*/React.createElement(Div, null), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#7c8cf8",
+      fontSize: 11,
+      fontWeight: 700,
+      letterSpacing: 2,
+      textTransform: "uppercase",
+      marginBottom: 12,
+      marginTop: 8
+    }
+  }, "Hardware List - Ground"), gnd.outrigger && /*#__PURE__*/React.createElement(HwRow, {
+    label: gnd.outrigger.name,
+    qty: w,
+    spare: null
+  }), gnd.base && /*#__PURE__*/React.createElement(HwRow, {
+    label: gnd.base.name,
+    qty: w,
+    spare: null
+  }), gnd.floor && /*#__PURE__*/React.createElement(HwRow, {
+    label: gnd.floor.name,
+    qty: suppCols.length,
+    spare: null
+  }), gnd.spine && /*#__PURE__*/React.createElement(HwRow, {
+    label: gnd.spine.name,
+    qty: spineCount,
+    spare: null
+  }), gnd.clamp && /*#__PURE__*/React.createElement(HwRow, {
+    label: gnd.clamp.name,
+    qty: spineCount,
+    spare: null
+  }), gnd.carbonAdapter && /*#__PURE__*/React.createElement(HwRow, {
+    label: gnd.carbonAdapter.name,
+    qty: spineCount,
+    spare: null
+  }), /*#__PURE__*/React.createElement(HwRow, {
+    label: "25 lb Sandbag - Ballast (100% of tile weight)",
+    qty: sandbags,
+    spare: null
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 10,
+      color: "#5555aa",
+      fontSize: 11
+    }
+  }, gnd.spineH && /*#__PURE__*/React.createElement("div", null, "Spine: floor(", Math.round(wallHmm), "mm / ", gnd.spineH, "mm) = ", Math.floor(wallHmm / gnd.spineH), " x ", suppCols.length, " cols = ", spineCount), /*#__PURE__*/React.createElement("div", null, "Ballast: ", totalLbs.toFixed(1), " lbs = ", sandbags, " x 25# = ", sandbags * 25, " lbs")))))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: activeTab === "pixelmap" ? "block" : "none"
+    }
+  }, /*#__PURE__*/React.createElement(Sect, {
+    title: "Pixel Map Export"
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#8888aa",
+      fontSize: 12,
+      marginBottom: 14,
+      lineHeight: 1.5
+    }
+  }, "Renders the wall at its full ", pxW.toLocaleString(), " x ", pxH.toLocaleString(), " px resolution, one region per physical tile, labeled with its column/row position. Outline color cycles red / green / blue diagonally so adjacent panels are easy to tell apart on-site."), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 10,
+      marginBottom: 12
+    }
+  }, PIXELMAP_PALETTE.map(function (c, i) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: i,
+      style: {
+        width: 14,
+        height: 14,
+        borderRadius: 3,
+        background: c,
+        flexShrink: 0
+      }
+    });
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#5555aa",
+      fontSize: 11
+    }
+  }, "Diagonal cycle: row + column position picks the outline color. The wall's name above is centered on the map.")), showHalf && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    style: {
+      display: "block",
+      color: "#8888aa",
+      fontSize: 11,
+      marginBottom: 6,
+      textTransform: "uppercase",
+      letterSpacing: 1
+    }
+  }, "Half Tile Row Position"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: function () {
+      onUpdate({
+        halfPosition: "top"
+      });
+    },
+    style: {
+      flex: 1,
+      background: wall.halfPosition === "top" ? "#1a2a3a" : "#12122a",
+      border: "1px solid " + (wall.halfPosition === "top" ? "#2a4a6a" : "#2a2a4a"),
+      borderRadius: 6,
+      color: wall.halfPosition === "top" ? "#6fafd0" : "#5a5a8a",
+      fontSize: 12,
+      fontWeight: 600,
+      padding: "7px 0",
+      cursor: "pointer"
+    }
+  }, "Top"), /*#__PURE__*/React.createElement("button", {
+    onClick: function () {
+      onUpdate({
+        halfPosition: "bottom"
+      });
+    },
+    style: {
+      flex: 1,
+      background: wall.halfPosition === "bottom" ? "#1a2a3a" : "#12122a",
+      border: "1px solid " + (wall.halfPosition === "bottom" ? "#2a4a6a" : "#2a2a4a"),
+      borderRadius: 6,
+      color: wall.halfPosition === "bottom" ? "#6fafd0" : "#5a5a8a",
+      fontSize: 12,
+      fontWeight: 600,
+      padding: "7px 0",
+      cursor: "pointer"
+    }
+  }, "Bottom"))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 14
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    style: {
+      display: "block",
+      color: "#8888aa",
+      fontSize: 11,
+      marginBottom: 8,
+      textTransform: "uppercase",
+      letterSpacing: 1
+    }
+  }, "Tile Background"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: function () {
+      onUpdate({
+        bgMode: "solid"
+      });
+    },
+    style: {
+      flex: 1,
+      background: (wall.bgMode || "solid") === "solid" ? "#1a2a3a" : "#12122a",
+      border: "1px solid " + ((wall.bgMode || "solid") === "solid" ? "#2a4a6a" : "#2a2a4a"),
+      borderRadius: 6,
+      color: (wall.bgMode || "solid") === "solid" ? "#6fafd0" : "#5a5a8a",
+      fontSize: 11,
+      fontWeight: 600,
+      padding: "7px 4px",
+      cursor: "pointer"
+    }
+  }, "Solid Color"), /*#__PURE__*/React.createElement("button", {
+    onClick: function () {
+      onUpdate({
+        bgMode: "shades"
+      });
+    },
+    style: {
+      flex: 1,
+      background: wall.bgMode === "shades" ? "#1a2a3a" : "#12122a",
+      border: "1px solid " + (wall.bgMode === "shades" ? "#2a4a6a" : "#2a2a4a"),
+      borderRadius: 6,
+      color: wall.bgMode === "shades" ? "#6fafd0" : "#5a5a8a",
+      fontSize: 11,
+      fontWeight: 600,
+      padding: "7px 4px",
+      cursor: "pointer"
+    }
+  }, "Shades of One Color"), /*#__PURE__*/React.createElement("button", {
+    onClick: function () {
+      onUpdate({
+        bgMode: "twoColor"
+      });
+    },
+    style: {
+      flex: 1,
+      background: wall.bgMode === "twoColor" ? "#1a2a3a" : "#12122a",
+      border: "1px solid " + (wall.bgMode === "twoColor" ? "#2a4a6a" : "#2a2a4a"),
+      borderRadius: 6,
+      color: wall.bgMode === "twoColor" ? "#6fafd0" : "#5a5a8a",
+      fontSize: 11,
+      fontWeight: 600,
+      padding: "7px 4px",
+      cursor: "pointer"
+    }
+  }, "Alternate Two Colors")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "#12122a",
+      borderRadius: 8,
+      padding: "12px",
+      border: "1px solid #2a2a4a"
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    style: {
+      display: "block",
+      color: "#8888aa",
+      fontSize: 11,
+      marginBottom: 8
+    }
+  }, wall.bgMode === "twoColor" ? "Color 1" : wall.bgMode === "shades" ? "Base Color" : "Background Color"), /*#__PURE__*/React.createElement(ColorPicker, {
+    value: wall.bgColor1 || DEFAULT_BG_COLOR1,
+    onChange: function (spec) {
+      onUpdate({
+        bgColor1: spec
+      });
+    }
+  }), wall.bgMode === "shades" && /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#5555aa",
+      fontSize: 11,
+      marginTop: 10
+    }
+  }, "Tiles alternate between a lighter and darker shade of this color in a checker pattern."), wall.bgMode === "twoColor" && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 16,
+      paddingTop: 14,
+      borderTop: "1px solid #2a2a4a"
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    style: {
+      display: "block",
+      color: "#8888aa",
+      fontSize: 11,
+      marginBottom: 8
+    }
+  }, "Color 2"), /*#__PURE__*/React.createElement(ColorPicker, {
+    value: wall.bgColor2 || DEFAULT_BG_COLOR2,
+    onChange: function (spec) {
+      onUpdate({
+        bgColor2: spec
+      });
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#5555aa",
+      fontSize: 11,
+      marginTop: 10
+    }
+  }, "Tiles alternate between Color 1 and Color 2 in a checker pattern.")))), /*#__PURE__*/React.createElement("button", {
+    onClick: handleGeneratePixelMap,
+    disabled: pngBusy,
+    style: {
+      width: "100%",
+      background: pngBusy ? "#12122a" : "#1a2a3a",
+      border: "1px solid #2a4a6a",
+      borderRadius: 7,
+      color: "#6fafd0",
+      fontSize: 13,
+      fontWeight: 600,
+      padding: "10px 14px",
+      cursor: pngBusy ? "default" : "pointer"
+    }
+  }, pngBusy ? "Generating…" : "Generate Pixel Map"), pngError && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 10,
+      color: "#cf6f6f",
+      fontSize: 12,
+      padding: "8px 12px",
+      background: "#1a0f0f",
+      borderRadius: 6
+    }
+  }, pngError), pngResult && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 16
+    }
+  }, /*#__PURE__*/React.createElement("img", {
+    src: pngResult.fullUrl,
+    alt: "Full-resolution pixel map — right-click (or long-press) to save",
+    style: {
+      width: "100%",
+      display: "block",
+      borderRadius: 6,
+      border: "1px solid #2a2a4a"
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#5555aa",
+      fontSize: 11,
+      marginTop: 10
+    }
+  }, pngResult.width.toLocaleString(), " x ", pngResult.height.toLocaleString(), " px · ", (pngResult.bytes / 1024 / 1024).toFixed(2), " MB"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 10,
+      padding: "10px 12px",
+      background: "#0f1a0f",
+      border: "1px solid #2a4a2a",
+      borderRadius: 6,
+      color: "#6fcf6f",
+      fontSize: 12,
+      textAlign: "center"
+    }
+  }, "Right-click (desktop) or press-and-hold (mobile) the image above and choose \"Save Image As…\" — this saves the actual full-resolution file shown above, regardless of how large it displays on screen.")))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: activeTab === "r2" ? "block" : "none"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "#0f1a0f",
+      border: "1px solid #2a4a2a",
+      borderRadius: 10,
+      padding: "18px 22px",
+      marginBottom: 0
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 14
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#6fcf6f",
+      fontWeight: 700,
+      fontSize: 11,
+      letterSpacing: 2,
+      textTransform: "uppercase"
+    }
+  }, "Summary"), /*#__PURE__*/React.createElement("button", {
+    onClick: handleCopy,
+    style: {
+      background: copied ? "#2a4a2a" : "#1a2a1a",
+      border: "1px solid #2a4a2a",
+      borderRadius: 6,
+      color: copied ? "#6fcf6f" : "#5a8a5a",
+      fontSize: 11,
+      padding: "4px 12px",
+      cursor: "pointer"
+    }
+  }, copied ? "Copied" : "Copy")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontFamily: "monospace",
+      fontSize: 13,
+      lineHeight: 2,
+      color: "#c8f0c8",
+      whiteSpace: "pre-wrap"
+    }
+  }, summaryText)), gearRows.length > 0 && /*#__PURE__*/React.createElement(Sect, {
+    title: "Suggested Gear List"
+  }, /*#__PURE__*/React.createElement("table", {
+    style: {
+      width: "100%",
+      borderCollapse: "collapse"
+    }
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+    style: {
+      padding: "6px 8px 6px 0",
+      fontSize: 10,
+      fontWeight: 700,
+      letterSpacing: 1,
+      textTransform: "uppercase",
+      color: "#5555aa",
+      borderBottom: "1px solid #2a2a4a"
+    }
+  }, "Product ID"), /*#__PURE__*/React.createElement("td", {
+    style: {
+      padding: "6px 8px",
+      fontSize: 10,
+      fontWeight: 700,
+      letterSpacing: 1,
+      textTransform: "uppercase",
+      color: "#5555aa",
+      borderBottom: "1px solid #2a2a4a"
+    }
+  }, "Product Name"), /*#__PURE__*/React.createElement("td", {
+    style: {
+      padding: "6px 0 6px 8px",
+      fontSize: 10,
+      fontWeight: 700,
+      letterSpacing: 1,
+      textTransform: "uppercase",
+      color: "#5555aa",
+      borderBottom: "1px solid #2a2a4a",
+      textAlign: "right"
+    }
+  }, "Quantity"))), /*#__PURE__*/React.createElement("tbody", null, function () {
+    const cats = [["Active Tile", "Active Tiles"], ["Spare Tile", "Spare Tiles"], ["Structural Support", "Structural Support"]];
+    const out = [];
+    cats.forEach(function (pair) {
+      const cat = pair[0],
+        label = pair[1];
+      const items = gearRows.filter(function (r) {
+        return r.category === cat;
+      });
+      if (!items.length) return;
+      out.push(/*#__PURE__*/React.createElement("tr", {
+        key: "hdr-" + cat
+      }, /*#__PURE__*/React.createElement("td", {
+        colSpan: 3,
+        style: {
+          padding: "10px 0 4px",
+          fontSize: 11,
+          fontWeight: 700,
+          color: "#7c8cf8",
+          textTransform: "uppercase",
+          letterSpacing: 1
+        }
+      }, label)));
+      items.forEach(function (r, i) {
+        out.push(/*#__PURE__*/React.createElement("tr", {
+          key: cat + i
+        }, /*#__PURE__*/React.createElement("td", {
+          style: {
+            padding: "5px 8px 5px 0",
+            fontSize: 12,
+            color: "#8888aa",
+            borderBottom: "1px solid #1a1a3a",
+            fontFamily: "monospace"
+          }
+        }, r.id), /*#__PURE__*/React.createElement("td", {
+          style: {
+            padding: "5px 8px",
+            fontSize: 13,
+            color: "#c8c8e8",
+            borderBottom: "1px solid #1a1a3a"
+          }
+        }, r.name), /*#__PURE__*/React.createElement("td", {
+          style: {
+            padding: "5px 0 5px 8px",
+            fontSize: 13,
+            fontWeight: 700,
+            color: "#e8e8ff",
+            borderBottom: "1px solid #1a1a3a",
+            textAlign: "right"
+          }
+        }, r.qty.toLocaleString())));
+      });
+    });
+    return out;
+  }()))))), !ready && /*#__PURE__*/React.createElement("div", {
+    style: {
+      textAlign: "center",
+      color: "#3a3a6a",
+      fontSize: 13,
+      marginTop: 10
+    }
+  }, "Enter tile dimensions above to see this wall's specs"));
+}
+
+// ── Top-level App: show-level info, wall list, freight rollup, save/load, report ──
+function App() {
+  const [walls, setWalls] = useState(function () {
+    return [newWall(1)];
+  });
+  const nextIdRef = useRef(2);
+  const [showName, setShowName] = useState("");
+  const [showInfo, setShowInfo] = useState("");
+  const [trailer, setTrailer] = useState(DEFAULT_TRAILER);
+  const [envFilter, setEnvFilter] = useState("ALL");
+  const [showReport, setShowReport] = useState(false);
+  const [reportMode, setReportMode] = useState("internal");
+  const [activeTab, setActiveTab] = useState("input");
+  const fileInputRef = useRef(null);
+  useEffect(function () {
+    setWalls(function (prev) {
+      let changed = false;
+      const next = prev.map(function (w) {
+        if (tileMatchesEnv(TILES[w.tIdx], envFilter)) return w;
+        const firstMatch = TILES.findIndex(function (ti) {
+          return tileMatchesEnv(ti, envFilter);
+        });
+        if (firstMatch < 0) return w;
+        changed = true;
+        return Object.assign({}, w, {
+          tIdx: firstMatch,
+          suppMode: null,
+          selHdr: null
+        });
+      });
+      return changed ? next : prev;
+    });
+  }, [envFilter]);
+  const groupedTiles = function () {
+    const groups = {},
+      order = [];
+    TILES.forEach(function (ti, i) {
+      if (!tileMatchesEnv(ti, envFilter)) return;
+      const key = ti.Manufacturer || "Other";
+      if (!groups[key]) {
+        groups[key] = [];
+        order.push(key);
+      }
+      groups[key].push({
+        ti: ti,
+        idx: i
+      });
+    });
+    return order.map(function (k) {
+      return {
+        manufacturer: k,
+        items: groups[k]
+      };
+    });
+  }();
+  function updateWall(id, patch) {
+    setWalls(function (prev) {
+      return prev.map(function (w) {
+        return w.id === id ? Object.assign({}, w, patch) : w;
+      });
+    });
+  }
+  function addWall() {
+    const id = nextIdRef.current++;
+    setWalls(function (prev) {
+      return prev.concat([newWall(id)]);
+    });
+  }
+  function removeWall(id) {
+    setWalls(function (prev) {
+      return prev.length <= 1 ? prev : prev.filter(function (w) {
+        return w.id !== id;
+      });
+    });
+  }
+  const wallEntries = walls.map(function (w) {
+    return {
+      wall: w,
+      calc: computeWallCalc(w)
+    };
+  });
+  const validEntries = wallEntries.filter(function (e) {
+    return e.calc.ready;
+  });
+  const freight = aggregateFreight(validEntries.map(function (e) {
+    return {
+      tile: e.calc.tile,
+      halfTile: e.calc.halfTile,
+      calc: e.calc
+    };
+  }), trailer);
+  function handleShowReport(mode) {
+    let s = document.getElementById("rpt-css");
+    if (!s) {
+      s = document.createElement("style");
+      s.id = "rpt-css";
+      s.textContent = "@media print{body *{visibility:hidden;}#rpt-overlay,#rpt-overlay *{visibility:visible;}#rpt-overlay{position:fixed;left:0;top:0;width:100%;background:white;}#rpt-controls{display:none!important;}@page{margin:0.6in;size:letter;}}";
+      document.head.appendChild(s);
+    }
+    setReportMode(mode);
+    setShowReport(true);
+  }
+  function collectSessionData() {
+    return {
+      version: 1,
+      savedAt: new Date().toISOString(),
+      showName: showName,
+      showInfo: showInfo,
+      trailer: trailer,
+      walls: walls,
+      nextId: nextIdRef.current
+    };
+  }
+  function handleSaveProject() {
+    const data = collectSessionData();
+    const blob = new Blob([JSON.stringify(data, null, 2)], {
+      type: "application/json"
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const slug = showName && showName.trim() ? showName.trim().replace(/[^a-zA-Z0-9_-]+/g, "_") : "led-wall-project";
+    a.download = slug + "-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+  function handleLoadClick() {
+    if (fileInputRef.current) fileInputRef.current.click();
+  }
+  function handleLoadFile(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      try {
+        const data = JSON.parse(String(reader.result));
+        if (Array.isArray(data.walls) && data.walls.length > 0) {
+          setWalls(data.walls);
+          const maxId = data.walls.reduce(function (m, w) {
+            return Math.max(m, w.id || 0);
+          }, 0);
+          nextIdRef.current = data.nextId || maxId + 1;
+        }
+        if (typeof data.showName === "string") setShowName(data.showName);
+        if (typeof data.showInfo === "string") setShowInfo(data.showInfo);
+        if (data.trailer) setTrailer(Object.assign({}, DEFAULT_TRAILER, data.trailer));
+      } catch (err) {
+        alert("Could not read that project file. Make sure it's a .json file saved from this calculator.");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  }
+  const TABS = [{
+    id: "input",
+    label: "Data Input"
+  }, {
+    id: "r2",
+    label: "R2 Data"
+  }, {
+    id: "led",
+    label: "LED Data"
+  }, {
+    id: "pixelmap",
+    label: "Pixel Map(s)"
+  }, {
+    id: "freight",
+    label: "Freight"
+  }, {
+    id: "saveload",
+    label: "Save/Load"
+  }, {
+    id: "reports",
+    label: "Reports"
+  }];
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      minHeight: "100vh",
+      background: "#0f0f1a",
+      color: "#e8e8ff",
+      fontFamily: "'Inter',sans-serif",
+      padding: "32px 16px"
+    }
+  }, showReport && /*#__PURE__*/React.createElement(ReportOverlay, {
+    walls: validEntries,
+    showName: showName,
+    showInfo: showInfo,
+    trailer: trailer,
+    mode: reportMode,
+    onModeChange: setReportMode,
+    freight: freight,
+    onClose: function () {
+      setShowReport(false);
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      maxWidth: 1180,
+      width: "100%",
+      margin: "0 auto",
+      boxSizing: "border-box"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 28,
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 22,
+      fontWeight: 800,
+      letterSpacing: 1,
+      color: "#fff"
+    }
+  }, "LED Wall Calculator"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#5555aa",
+      fontSize: 12,
+      marginTop: 4
+    }
+  }, "Configure every wall in the show - get full specs instantly"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#3a3a6a",
+      fontSize: 11,
+      marginTop: 3
+    }
+  }, "v2.1")), /*#__PURE__*/React.createElement("div", {
+    className: "app-shell",
+    style: {
+      display: "flex",
+      gap: 20,
+      alignItems: "flex-start"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "app-sidebar",
+    style: {
+      width: 180,
+      flexShrink: 0,
+      position: "sticky",
+      top: 20,
+      display: "flex",
+      flexDirection: "column",
+      gap: 6
+    }
+  }, TABS.map(function (t) {
+    const sel = activeTab === t.id;
+    return /*#__PURE__*/React.createElement("button", {
+      key: t.id,
+      onClick: function () {
+        setActiveTab(t.id);
+      },
+      style: {
+        textAlign: "left",
+        background: sel ? "#1a1a38" : "transparent",
+        border: "1px solid " + (sel ? "#3a3a6a" : "transparent"),
+        borderRadius: 8,
+        color: sel ? "#e8e8ff" : "#8888aa",
+        fontSize: 13,
+        fontWeight: sel ? 700 : 500,
+        padding: "10px 14px",
+        cursor: "pointer"
+      }
+    }, t.label);
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "app-content",
+    style: {
+      flex: 1,
+      minWidth: 0
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: activeTab === "input" ? "block" : "none"
+    }
+  }, /*#__PURE__*/React.createElement(Sect, {
+    title: "Show Info"
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    style: {
+      color: "#8888aa",
+      fontSize: 12,
+      display: "block",
+      marginBottom: 6
+    }
+  }, "Show Name"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: showName,
+    onChange: function (e) {
+      setShowName(e.target.value);
+    },
+    placeholder: "e.g. Acme Corp Product Launch",
+    style: {
+      width: "100%",
+      boxSizing: "border-box",
+      background: "#0f0f2a",
+      border: "1px solid #2a2a4a",
+      borderRadius: 7,
+      color: "#e8e8ff",
+      padding: "10px 12px",
+      fontSize: 14,
+      outline: "none"
+    }
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    style: {
+      color: "#8888aa",
+      fontSize: 12,
+      display: "block",
+      marginBottom: 6
+    }
+  }, "Venue / Dates / Notes"), /*#__PURE__*/React.createElement("textarea", {
+    value: showInfo,
+    onChange: function (e) {
+      setShowInfo(e.target.value);
+    },
+    rows: 2,
+    placeholder: "Venue, dates, notes...",
+    style: {
+      width: "100%",
+      boxSizing: "border-box",
+      background: "#0f0f2a",
+      border: "1px solid #2a2a4a",
+      borderRadius: 7,
+      color: "#e8e8ff",
+      padding: "10px 12px",
+      fontSize: 13,
+      outline: "none",
+      resize: "vertical",
+      fontFamily: "inherit"
+    }
+  })))), walls.map(function (w, i) {
+    return /*#__PURE__*/React.createElement(WallCard, {
+      key: w.id,
+      wall: w,
+      wallIndex: i,
+      showRemove: walls.length > 1,
+      onUpdate: function (patch) {
+        updateWall(w.id, patch);
+      },
+      onRemove: function () {
+        removeWall(w.id);
+      },
+      envFilter: envFilter,
+      onEnvFilterChange: function (e) {
+        setEnvFilter(e.target.value);
+      },
+      groupedTiles: groupedTiles,
+      activeTab: activeTab
+    });
+  }), activeTab === "input" && /*#__PURE__*/React.createElement("button", {
+    onClick: addWall,
+    style: {
+      width: "100%",
+      background: "transparent",
+      border: "1px dashed #3a3a6a",
+      color: "#7c8cf8",
+      padding: 14,
+      borderRadius: 10,
+      fontSize: 14,
+      fontWeight: 700,
+      cursor: "pointer",
+      marginBottom: 24
+    }
+  }, "+ Add Wall"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: activeTab === "freight" ? "block" : "none"
+    }
+  }, freight.rows.length > 0 ? /*#__PURE__*/React.createElement(Sect, {
+    title: "Freight & Cases — All Walls"
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#5555aa",
+      fontSize: 11,
+      marginBottom: 14
+    }
+  }, "Trailer specs (editable):"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "grid",
+      gridTemplateColumns: "1fr 1fr 1fr 1fr",
+      gap: 10,
+      marginBottom: 16
+    }
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    style: {
+      color: "#8888aa",
+      fontSize: 11,
+      display: "block",
+      marginBottom: 4
+    }
+  }, "Length (ft)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    step: "0.1",
+    value: trailer.lengthFt,
+    onChange: function (e) {
+      setTrailer(Object.assign({}, trailer, {
+        lengthFt: parseFloat(e.target.value) || 0
+      }));
+    },
+    style: {
+      width: "100%",
+      boxSizing: "border-box",
+      background: "#0f0f2a",
+      border: "1px solid #2a2a4a",
+      borderRadius: 6,
+      color: "#e8e8ff",
+      padding: "8px 8px",
+      fontSize: 13,
+      outline: "none"
+    }
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    style: {
+      color: "#8888aa",
+      fontSize: 11,
+      display: "block",
+      marginBottom: 4
+    }
+  }, "Width (in)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    value: trailer.widthIn,
+    onChange: function (e) {
+      setTrailer(Object.assign({}, trailer, {
+        widthIn: parseFloat(e.target.value) || 0
+      }));
+    },
+    style: {
+      width: "100%",
+      boxSizing: "border-box",
+      background: "#0f0f2a",
+      border: "1px solid #2a2a4a",
+      borderRadius: 6,
+      color: "#e8e8ff",
+      padding: "8px 8px",
+      fontSize: 13,
+      outline: "none"
+    }
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    style: {
+      color: "#8888aa",
+      fontSize: 11,
+      display: "block",
+      marginBottom: 4
+    }
+  }, "Height (in)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    value: trailer.heightIn,
+    onChange: function (e) {
+      setTrailer(Object.assign({}, trailer, {
+        heightIn: parseFloat(e.target.value) || 0
+      }));
+    },
+    style: {
+      width: "100%",
+      boxSizing: "border-box",
+      background: "#0f0f2a",
+      border: "1px solid #2a2a4a",
+      borderRadius: 6,
+      color: "#e8e8ff",
+      padding: "8px 8px",
+      fontSize: 13,
+      outline: "none"
+    }
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    style: {
+      color: "#8888aa",
+      fontSize: 11,
+      display: "block",
+      marginBottom: 4
+    }
+  }, "Max Payload (lb)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    step: "100",
+    value: trailer.maxPayloadLbs,
+    onChange: function (e) {
+      setTrailer(Object.assign({}, trailer, {
+        maxPayloadLbs: parseFloat(e.target.value) || 0
+      }));
+    },
+    style: {
+      width: "100%",
+      boxSizing: "border-box",
+      background: "#0f0f2a",
+      border: "1px solid #2a2a4a",
+      borderRadius: 6,
+      color: "#e8e8ff",
+      padding: "8px 8px",
+      fontSize: 13,
+      outline: "none"
+    }
+  }))), freight.missing.length > 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#cf9f3a",
+      fontSize: 12,
+      padding: "10px 12px",
+      background: "#1a1a10",
+      border: "1px solid #4a4020",
+      borderRadius: 6,
+      marginBottom: 14
+    }
+  }, "⚠ No case dimensions/packing data for: ", /*#__PURE__*/React.createElement("b", null, freight.missing.join(", ")), ". Their tile and case counts above are correct, but they're ", /*#__PURE__*/React.createElement("b", null, "excluded"), " from the trailer length, weight, and trailer-count numbers below — so those totals only reflect the other products."), freight.rows.map(function (r, i) {
+    return /*#__PURE__*/React.createElement(Row, {
+      key: i,
+      label: r.label,
+      value: r.count + " cases",
+      sub: r.trailerSpace ? formatFeetInches(r.trailerSpace.feet) : "no case data"
+    });
+  }), /*#__PURE__*/React.createElement(Div, null), /*#__PURE__*/React.createElement(Row, {
+    label: "Total Cases",
+    value: freight.totalCases
+  }), freight.totalWeight > 0 && /*#__PURE__*/React.createElement(Row, {
+    label: "Total Weight",
+    value: freight.totalWeight.toLocaleString() + " lbs"
+  }), /*#__PURE__*/React.createElement(Row, {
+    label: "Total Trailer Length",
+    value: formatFeetInches(freight.totalFeet),
+    sub: trailer.lengthFt ? (freight.totalFeet / trailer.lengthFt * 100).toFixed(0) + "% of one trailer" : "n/a"
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 10,
+      marginBottom: 10,
+      background: "#0f0f2a",
+      borderRadius: 6,
+      height: 10,
+      overflow: "hidden"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      height: "100%",
+      width: Math.min(100, trailer.lengthFt ? freight.totalFeet / trailer.lengthFt * 100 : 0) + "%",
+      background: freight.trailersNeeded > 1 ? "#cf6f6f" : "#6fcf6f",
+      transition: "width 0.3s"
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginTop: 14,
+      paddingTop: 14,
+      borderTop: "1px solid #2a2a4a"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#8888aa",
+      fontSize: 12,
+      fontWeight: 700,
+      textTransform: "uppercase",
+      letterSpacing: 1
+    }
+  }, "Trailers Needed"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontWeight: 800,
+      fontSize: 18,
+      color: freight.trailersNeeded > 1 ? "#cf6f6f" : "#6fcf6f"
+    }
+  }, freight.trailersNeeded, freight.weightIsBinding ? " (weight-limited)" : ""))) : /*#__PURE__*/React.createElement("div", {
+    style: {
+      textAlign: "center",
+      color: "#3a3a6a",
+      fontSize: 13,
+      marginTop: 10
+    }
+  }, "Enter tile dimensions and case-compatible products on the Data Input tab to see freight totals here.")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: activeTab === "saveload" ? "block" : "none"
+    }
+  }, /*#__PURE__*/React.createElement(Sect, {
+    title: "Save / Load Project"
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 10,
+      flexWrap: "wrap"
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: handleSaveProject,
+    style: {
+      flex: 1,
+      background: "#1a2a1a",
+      border: "1px solid #2a4a2a",
+      borderRadius: 7,
+      color: "#6fcf6f",
+      fontSize: 13,
+      fontWeight: 600,
+      padding: "10px 14px",
+      cursor: "pointer"
+    }
+  }, "Save Project (.json)"), /*#__PURE__*/React.createElement("button", {
+    onClick: handleLoadClick,
+    style: {
+      flex: 1,
+      background: "#1a2a3a",
+      border: "1px solid #2a4a6a",
+      borderRadius: 7,
+      color: "#6fafd0",
+      fontSize: 13,
+      fontWeight: 600,
+      padding: "10px 14px",
+      cursor: "pointer"
+    }
+  }, "Load Project (.json)"), /*#__PURE__*/React.createElement("input", {
+    ref: fileInputRef,
+    type: "file",
+    accept: ".json",
+    style: {
+      display: "none"
+    },
+    onChange: handleLoadFile
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#5555aa",
+      fontSize: 11,
+      marginTop: 10
+    }
+  }, "Saves every wall, show info, and trailer config to a file you can reopen later or share with a teammate."))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: activeTab === "reports" ? "block" : "none"
+    }
+  }, /*#__PURE__*/React.createElement(Sect, {
+    title: "Reports"
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#5555aa",
+      fontSize: 12,
+      marginBottom: 14
+    }
+  }, "Client reports show specs and shipping only. Internal reports add freight, bracket counts, SOCA power breakdown, and structural hardware."), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 10
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: function () {
+      handleShowReport("client");
+    },
+    style: {
+      flex: 1,
+      background: "#1a2a3a",
+      border: "1px solid #2a4a6a",
+      borderRadius: 8,
+      color: "#6fafd0",
+      fontSize: 13,
+      fontWeight: 700,
+      padding: "12px 14px",
+      cursor: "pointer"
+    }
+  }, "View Client Report"), /*#__PURE__*/React.createElement("button", {
+    onClick: function () {
+      handleShowReport("internal");
+    },
+    style: {
+      flex: 1,
+      background: "#1a1a38",
+      border: "1px solid #3a3a6a",
+      borderRadius: 8,
+      color: "#a0a0f8",
+      fontSize: 13,
+      fontWeight: 700,
+      padding: "12px 14px",
+      cursor: "pointer"
+    }
+  }, "View Internal Report"))))))));
+}
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(/*#__PURE__*/React.createElement(App, null));
+</script>
+
+</body></html>
