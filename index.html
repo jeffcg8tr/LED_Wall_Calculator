@@ -2994,24 +2994,40 @@ function spareCalc(act, tpb, sparePct) {
   };
 }
 function getSupportedCols(W) {
+  // Outermost columns are always supported, gaps never skip more than one
+  // column (max gap 2), and the whole layout must be mirror-symmetric
+  // about the wall's centerline (column c supported iff its mirror
+  // W+1-c is supported) — never an isolated support on only one side.
+  //
+  // Odd W has a true center column: 1,3,5,...,W is already symmetric,
+  // since it maps odd positions to odd positions around that center.
+  //
+  // Even W has no single center column, only a centerline between
+  // columns W/2 and W/2+1 — so symmetry requires BOTH of those to be
+  // supported (an adjacent pair straddling center), then stepping
+  // outward by 2 (skip one) from each, mirrored, until the pattern
+  // reaches the outer edge. If that outward count doesn't divide
+  // evenly, the last step on each side is a tight (adjacent) pair
+  // right at the edge instead of a skip — still mirrored.
   if (W <= 0) return [];
-  const left = [],
-    right = [];
-  let l = 1,
-    r = W;
-  while (l < r) {
-    left.push(l);
-    right.push(r);
-    l += 2;
-    r -= 2;
+  if (W === 1) return [1];
+  if (W % 2 === 1) {
+    const cols = [];
+    for (let c = 1; c <= W; c += 2) cols.push(c);
+    return cols;
   }
-  if (l === r) left.push(l);
-  right.reverse();
-  if (l > r) {
-    const lL = left.length ? left[left.length - 1] : 0,
-      fR = right.length ? right[0] : W + 1;
-    for (let c = lL + 1; c < fR; c++) left.push(c);
+  const m = W / 2;
+  const right = [m + 1];
+  let cur = m + 1;
+  while (cur < W) {
+    const remaining = W - cur;
+    const step = remaining > 2 ? 2 : remaining;
+    cur += step;
+    right.push(cur);
   }
+  const left = right.map(function (c) {
+    return W + 1 - c;
+  }).reverse();
   return [...left, ...right];
 }
 function getFlownConfigs(W, headers) {
@@ -5008,9 +5024,11 @@ function WallCard(props) {
   }, colItems.map(function (col) {
     const sup = suppCols.indexOf(col) >= 0;
     const ctr = centerCols.indexOf(col) >= 0;
-    const bg = !sup ? "var(--panel)" : ctr ? "rgb(var(--c-accent-rgb))" : "var(--brand)";
-    const bdr = !sup ? "var(--line)" : ctr ? "rgb(var(--c-accent-rgb))" : "var(--brand)";
-    const clr = !sup ? "var(--faint)" : "#0E1116";
+    const striped = sup && ctr;
+    const stripe = Math.max(3, Math.round(colSz / 4));
+    const bg = striped ? "repeating-linear-gradient(45deg, var(--brand) 0 " + stripe + "px, rgb(var(--c-accent-rgb)) " + stripe + "px " + stripe * 2 + "px)" : !sup ? "var(--panel)" : "var(--brand)";
+    const bdr = !sup ? ctr ? "rgb(var(--c-accent-rgb))" : "var(--line)" : striped ? "rgb(var(--c-accent-rgb))" : "var(--brand)";
+    const clr = !sup ? ctr ? "rgb(var(--c-accent-rgb))" : "var(--faint)" : "#0E1116";
     return /*#__PURE__*/React.createElement("div", {
       key: col,
       style: {
@@ -5019,13 +5037,13 @@ function WallCard(props) {
         height: colSz,
         borderRadius: 3,
         background: bg,
-        border: "1px solid " + bdr,
+        border: (ctr && !sup ? "2px dashed " : "1px solid ") + bdr,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         fontSize: colFs,
         color: clr,
-        fontWeight: sup ? 700 : 400,
+        fontWeight: sup || ctr ? 700 : 400,
         flexShrink: 0
       }
     }, col);
@@ -5065,14 +5083,37 @@ function WallCard(props) {
       width: 12,
       height: 12,
       borderRadius: 2,
-      background: "rgb(var(--c-accent-rgb))"
+      background: "repeating-linear-gradient(45deg, var(--brand) 0 3px, rgb(var(--c-accent-rgb)) 3px 6px)"
     }
   }), /*#__PURE__*/React.createElement("span", {
     style: {
       color: "var(--dim)",
       fontSize: 11
     }
-  }, "Center (", centerCols.length, ")")), /*#__PURE__*/React.createElement("div", {
+  }, "Center + supported (", centerCols.filter(function (c) {
+    return suppCols.indexOf(c) >= 0;
+  }).length, ")")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 6
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 12,
+      height: 12,
+      borderRadius: 2,
+      background: "var(--panel)",
+      border: "2px dashed rgb(var(--c-accent-rgb))"
+    }
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "var(--dim)",
+      fontSize: 11
+    }
+  }, "Center, unsupported (", centerCols.filter(function (c) {
+    return suppCols.indexOf(c) < 0;
+  }).length, ")")), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       alignItems: "center",
